@@ -72,7 +72,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .wdl i:nth-child(1){background:var(--ok)}.wdl i:nth-child(2){background:#9aa1ad}.wdl i:nth-child(3){background:var(--bad)}
 .scroll{overflow-x:auto}
 /* entrenador */
-.trainer{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:28px;align-items:start}
+.trainer{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);grid-template-areas:'bd cm' 'bd pn';gap:16px 28px;align-items:start}
+.tb{grid-area:bd}.trainer .panel{grid-area:pn}
+.cm{grid-area:cm;background:var(--card);border-radius:16px;padding:14px 16px;display:grid;gap:8px;max-height:340px;overflow:auto;overscroll-behavior:contain}
+.cm .msg:empty,.cm .note:empty{display:none}.cm .msg{min-height:0}.cm .note{color:var(--ink);font-size:16px;min-height:0}.cm .theory{border:0;padding:0;background:none}.cm .theory .wb{max-height:none}
 .board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;width:100%;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18);user-select:none;touch-action:manipulation}
 .sq{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;cursor:pointer;border:0;padding:0;font-size:min(9vw,52px);line-height:1}
 .sq.l{background:var(--sl)}.sq.d{background:var(--sd)}
@@ -123,7 +126,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .mv.spar{border-style:dashed}
 .empty{background:var(--card);border-radius:16px;padding:28px;max-width:640px}
 .hidden{display:none!important}
-@media(max-width:860px){.trainer{grid-template-columns:minmax(0,1fr)}.pill{margin-left:0}}
+@media(max-width:860px){.trainer{grid-template-columns:minmax(0,1fr);grid-template-areas:'cm' 'bd' 'pn';gap:10px}.pill{margin-left:0}
+  .cm{max-height:30vh;padding:10px 12px;font-size:15px}.cm .note{font-size:15px}.cm .msg{font-size:16px}}
 @media(max-width:600px){table{font-size:13px}.hide-s{display:none}
   header{position:static;padding:8px 12px;gap:4px 10px;flex-wrap:nowrap;overflow-x:auto}.logo{font-size:17px;flex:none}.logo svg{width:24px;height:24px}
   nav{flex-wrap:nowrap;flex:none}nav button{padding:8px 10px;font-size:15px}.pill{margin-left:0;flex:none}.pill #engTxt{display:none}
@@ -2554,11 +2558,12 @@ function startItem(){const it=T.items[T.idx];T.it=it;T.spar=null;T.ch=new Chess(
   renderTrainer();setTimeout(advance,350)}
 function renderTrainer(){const A=$('#app'),it=T.it;
   A.innerHTML=`<div class="row" style="margin-bottom:14px"><button class="btn ghost" id="back">← Lecciones</button><span class="sub" style="margin:0">${esc(T.title)} · ${T.idx+1} de ${T.items.length}</span></div>
-  <div class="trainer"><div><div class="board" id="bd"></div></div>
+  <div class="trainer"><div class="tb"><div class="board" id="bd"></div></div>
+  <div class="cm" id="cm" aria-live="polite"><div class="msg" id="msg"></div><div class="note" id="note"></div><div class="theory" id="th"></div></div>
   <div class="panel"><h3><span class="side ${it.color}"></span> ${esc(it.name||it.lesson?.title||'')}</h3>
   <div class="row"><div class="seg" role="group" aria-label="Modo"><button data-m="learn">Aprender</button><button data-m="practice">Practicar</button></div></div>
-  <div class="moves" id="mv"></div><div class="msg" id="msg"></div><div class="note" id="note"></div>
-  <div class="row"><button class="btn ghost" id="hint">Pista</button><button class="btn ghost" id="show">Ver jugada</button><button class="btn ghost" id="again">Reiniciar</button><button class="btn" id="next">Siguiente</button></div><div class="spar" id="spar"></div><div class="theory" id="xp"></div><div class="theory" id="th"></div><div class="idea" id="idea"></div></div></div>`;T.ideaKey=T.thKey=T.xpKey=null;
+  <div class="moves" id="mv"></div>
+  <div class="row"><button class="btn ghost" id="hint">Pista</button><button class="btn ghost" id="show">Ver jugada</button><button class="btn ghost" id="again">Reiniciar</button><button class="btn" id="next">Siguiente</button></div><div class="spar" id="spar"></div><div class="theory" id="xp"></div><div class="idea" id="idea"></div></div></div>`;window.scrollTo(0,0);T.ideaKey=T.thKey=T.xpKey=null;
   $('#spar').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b||!T)return;if(T.spar){if(!T.spar.over)return;T.ch=new Chess();for(const x of[...T.it.setup,...T.it.seq.map(m=>m.san)])T.ch.move(x);T.last=null;T.spar=null}startSpar(+b.dataset.lv)});
   $('#back').onclick=()=>{const l=T.it.lesson;T=null;l&&l.kind==='course'?viewCourse(l):setView('home')};
   A.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.m===T.mode);b.onclick=()=>{T.mode=b.dataset.m;LS.set('ml.mode',T.mode);renderTrainer()}});
@@ -2593,7 +2598,7 @@ function paint(){if(!T)return;const it=T.it,flip=it.color==='b',bd=$('#bd');
   if(T.ideaKey!==ik){T.ideaKey=ik;const box=$('#idea');const op=box.querySelector('details')?.open;box.innerHTML=ideaHTML(it.color,ix,op)}
   let note=T.note;if(T.wait){if(cur.ask)note=cur.ask;else if(T.mode==='learn')note=`Juega ${cur.san}. ${explain(T.ch.fen(),cur.san,T.last)} ${cur.note}`;else note='Tu turno: ¿qué juegas aquí?';if(T.fails>=3)note=`La jugada es ${cur.san}. ${cur.ask?'':cur.note}`}
   if(T.spar)note=T.spar.note;
-  $('#msg').textContent=T.spar?'':T.msg;$('#msg').className='msg '+(T.cls||'');$('#note').textContent=note;
+  $('#msg').textContent=T.spar?'':T.msg;$('#msg').className='msg '+(T.cls||'');if($('#note').textContent!==note){$('#note').textContent=note;const cm=$('#cm');if(cm)cm.scrollTop=0}
   const sp=$('#spar');if(sp)sp.innerHTML=T.done&&!T.spar&&Eng.ok?`<div class="lbl">Sigue jugando contra el motor</div><p class="mut">Continúa esta posición 15 jugadas contra Stockfish para practicar los planes del medio juego.</p><div class="row">${LVL.map((l,i)=>`<button class="btn ghost" data-lv="${i}">${l.n}</button>`).join('')}</div>`:T.spar?(T.spar.html||''):'';
   $('#next').textContent=T.done?(T.idx+1>=T.items.length?'Terminar':'Siguiente →'):'Saltar';renderTheory();renderXP()}
 function renderTheory(){const it=T.it,box=$('#th');if(!box)return;
