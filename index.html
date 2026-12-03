@@ -138,6 +138,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .wdl2{display:flex;height:10px;border-radius:5px;overflow:hidden;min-width:70px;border:1px solid var(--line)}.wdl2 i:nth-child(1){background:#f4f5f7}.wdl2 i:nth-child(2){background:#9aa1ad}.wdl2 i:nth-child(3){background:#262a33}
 .spar:empty{display:none}.spar .btn.ghost{background:var(--card)}.spar{background:var(--bg);border:1px solid var(--acc);border-radius:12px;padding:12px 14px}.spar .lbl{font-size:12px;color:var(--acc);font-weight:600}.spar ul{margin:6px 0;padding-left:18px}
 .mv.spar{border-style:dashed}
+.trn{font-size:12px;color:var(--mut);margin-top:4px}.trn .lnk{font-size:12px}.chk1{display:flex;gap:8px;align-items:flex-start;margin:6px 0 14px;font-size:15px}.chk1 input{margin-top:4px}
 .empty{background:var(--card);border-radius:16px;padding:28px;max-width:640px}
 .hidden{display:none!important}
 @media(max-width:860px){.trainer{grid-template-columns:minmax(0,1fr);grid-template-areas:'cm' 'bd' 'pn';gap:10px}.pill{margin-left:0}
@@ -2243,7 +2244,7 @@ function viewHome(){const A=$('#app');
   if(!DATA||!LESSONS){A.innerHTML=`<div class="empty"><h1>Tu entrenador de aperturas</h1><p class="sub">Importa tus partidas de chess.com. La app arma tu árbol de aperturas, lo revisa con Stockfish y crea lecciones con tus líneas reales, tus errores y los errores típicos de tus rivales.</p><button class="btn" id="go">Importar mis partidas</button></div>`;$('#go').onclick=()=>setView('import');return}
   const g=DATA.games,w=g.filter(x=>x.c==='w'),b=g.filter(x=>x.c==='b'),sc=a=>a.length?pct(a.reduce((s,x)=>s+x.r,0)/a.length):'—';
   const items=allItems(),dueN=items.filter(due).length,newN=items.filter(i=>!SRS[i.id]).length;
-  const sec=(t,ls)=>ls.length?`<h2>${t}</h2><div class="cards">${ls.map(l=>{const ld=l.items.filter(due).length;return`<button class="card" data-l="${esc(l.id)}"><h3><span class="side ${l.color}"></span>${esc(l.title)}</h3><p>${l.items.length} ${l.kind==='rep'?(l.items.length>1?'líneas':'línea'):'ejercicios'}${l.games?` · ${l.games} partidas · ${pct(l.score)} de puntos`:''}${ld?` · <b style="color:var(--acc)">${ld} por repasar</b>`:''}</p><div class="bar"><i style="width:${Math.round(mastery(l)*100)}%"></i></div></button>`}).join('')}</div>`:'';
+  const sec=(t,ls)=>ls.length?`<h2>${t}</h2><div class="cards">${ls.map(l=>{const ld=l.items.filter(due).length;return`<button class="card" data-l="${esc(l.id)}"><h3><span class="side ${l.color}"></span>${esc(esName(l.title))}</h3><p>${l.items.length} ${l.kind==='rep'?(l.items.length>1?'líneas':'línea'):'ejercicios'}${l.games?` · ${l.games} partidas · ${pct(l.score)} de puntos`:''}${ld?` · <b style="color:var(--acc)">${ld} por repasar</b>`:''}</p><div class="bar"><i style="width:${Math.round(mastery(l)*100)}%"></i></div></button>`}).join('')}</div>`:'';
   const rep=c=>LESSONS.filter(l=>l.kind==='rep'&&l.color===c).sort((a,b)=>b.games-a.games);
   if(Eng.ok&&!LESSONS.some(l=>l.kind==='trap')&&!viewHome.tr){viewHome.tr=1;buildTraps({w:buildTree('w'),b:buildTree('b')}).then(t=>{if(t.length){LESSONS=[...LESSONS,...t];LS.set('ml.lessons',LESSONS);if(VIEW==='home')viewHome()}})}
   A.innerHTML=`${NOTICE?`<div class="notice">${esc(NOTICE)}</div>`:''}<h1>Hola, ${esc(DATA.user)}</h1><p class="sub">${g.length} partidas analizadas${srcTxt()} · actualizado ${new Date(DATA.at).toLocaleDateString('es-CL')}</p>
@@ -2260,19 +2261,19 @@ function viewHome(){const A=$('#app');
 function courseSec(){
   if(!COURSES)return`<h2>Donde más pierdes</h2><div class="empty"><p class="sub">Detecto las aperturas en que acumulas más derrotas y armo un curso con sus líneas teóricas principales y las respuestas de tus rivales.</p><button class="btn" id="gencur">Generar cursos</button><p class="log" id="gclog"></p></div>`;
   if(!COURSES.length)return'';
-  return`<h2>Donde más pierdes</h2><p class="sub">Un curso por cada apertura con más derrotas, con las líneas teóricas y las respuestas que más te juegan.</p><div class="cards">${COURSES.map(c=>`<button class="card" data-c="${esc(c.id)}"><h3><span class="side ${c.color}"></span>${esc(c.title)}</h3><p><b style="color:var(--bad)">${c.losses} derrotas</b> de ${c.games} (${pct(c.losses/c.games)}) · ${c.items.length} líneas</p><div class="bar"><i style="width:${Math.round(mastery(c)*100)}%"></i></div></button>`).join('')}</div>`}
+  return`<h2>Donde más pierdes</h2><p class="sub">Un curso por cada apertura con más derrotas, con las líneas teóricas y las respuestas que más te juegan.</p><div class="cards">${COURSES.map(c=>`<button class="card" data-c="${esc(c.id)}"><h3><span class="side ${c.color}"></span>${esc(esName(c.title))}</h3><p><b style="color:var(--bad)">${c.losses} derrotas</b> de ${c.games} (${pct(c.losses/c.games)}) · ${c.items.length} líneas</p><div class="bar"><i style="width:${Math.round(mastery(c)*100)}%"></i></div></button>`).join('')}</div>`}
 function viewCourse(c){VIEW='course';const A=$('#app');const col=c.color==='w'?'blancas':'negras';
   const names=[...new Set(c.items.map(i=>i.name))];
   A.innerHTML=`<div class="row" style="margin-bottom:14px"><button class="btn ghost" id="back">← Lecciones</button></div>
-  <h1>${esc(c.title)} con ${col}</h1><p class="sub">Entras por ${esc(lineLabel(c.prefix.map(s=>({san:s}))))||'la primera jugada'}. ${c.items.length} líneas: las principales de la teoría y las que más te juegan tus rivales.</p>
+  <h1>${esc(esName(c.title))} con ${col}</h1><p class="sub">Entras por ${esc(lineLabel(c.prefix.map(s=>({san:s}))))||'la primera jugada'}. ${c.items.length} líneas: las principales de la teoría y las que más te juegan tus rivales.</p>
   <div class="kpis"><div class="kpi"><b>${c.games}</b><span>Partidas</span></div><div class="kpi"><b style="color:var(--bad)">${pct(c.losses/c.games)}</b><span>Derrotas (${c.losses})</span></div><div class="kpi"><b>${pct(c.score)}</b><span>Puntos</span></div><div class="kpi"><b>${pct(mastery(c))}</b><span>Dominio del curso</span></div></div>
   <div class="row"><button class="btn" id="go">${c.items.some(due)?'Repasar el curso':'Empezar el curso'}</button></div>
   ${(()=>{const x=ideaFor([],c.title),I=x.I||GEN,col=c.color==='w'?'blancas':'negras',vs=[...new Set(c.items.map(i=>{let k='';for(const v in VAR)if(i.name.startsWith(v)&&v.length>k.length)k=v;return k}).filter(Boolean))];
     return`<h2>Ideas principales</h2><div class="ideas2"><div><h3>Tu plan con ${col}</h3><p>${esc(c.color==='w'?I.w:I.b)}</p></div><div><h3>Plan del rival</h3><p>${esc(c.color==='w'?I.b:I.w)}</p></div><div><h3>Ojo</h3><p>${esc(I.ojo)}</p></div></div>
-    ${vs.length?`<h2>Variantes que vas a estudiar</h2><dl class="vars">${vs.map(v=>`<dt>${esc(v.split(': ').slice(1).join(': ')||v)}</dt><dd>${esc(VAR[v])}</dd>`).join('')}</dl>`:''}`})()}
+    ${vs.length?`<h2>Variantes que vas a estudiar</h2><dl class="vars">${vs.map(v=>`<dt>${esc(esName(v).split(': ').slice(1).join(': ')||esName(v))}</dt><dd>${esc(VAR[v])}</dd>`).join('')}</dl>`:''}`})()}
   <h2>Comentarios de teoría</h2><p class="sub" id="cov"></p><div class="row"><button class="btn ghost" id="wbdl">Descargar comentarios de Wikibooks</button><a class="btn ghost" href="https://lichess.org/study/search?q=${encodeURIComponent(c.title)}" target="_blank" rel="noopener">Buscar estudios gratis en Lichess</a></div>
   <p class="sub" style="margin-top:14px">Pega aquí estudios de Lichess sobre esta apertura: sus comentarios aparecen en cada posición de tus líneas, incluso si llegas por otro orden de jugadas.</p>${studyForm()}
-  <h2>Líneas</h2><div class="scroll"><table><thead><tr><th>Variante</th><th>Jugadas</th><th class="n">Dominio</th></tr></thead><tbody>${c.items.map((it,i)=>`<tr data-i="${i}" style="cursor:pointer"><td>${esc(it.name)}</td><td style="font-size:14px">${esc(it.label)}</td><td class="n">${SRS[it.id]?(SRS[it.id].b>=3?'Dominada':due(it)?'Repasar':'En curso'):'Nueva'}</td></tr>`).join('')}</tbody></table></div>
+  <h2>Líneas</h2><div class="scroll"><table><thead><tr><th>Variante</th><th>Jugadas</th><th class="n">Dominio</th></tr></thead><tbody>${c.items.map((it,i)=>`<tr data-i="${i}" style="cursor:pointer"><td>${esc(esName(it.name))}</td><td style="font-size:14px">${esc(it.label)}</td><td class="n">${SRS[it.id]?(SRS[it.id].b>=3?'Dominada':due(it)?'Repasar':'En curso'):'Nueva'}</td></tr>`).join('')}</tbody></table></div>
   ${c.recent.length?`<h2>Tus derrotas recientes en esta apertura</h2><ul>${c.recent.map(g=>`<li>${g.u&&/^https:\/\//.test(g.u)?`<a href="${esc(g.u)}" target="_blank" rel="noopener">vs ${esc(g.opp)}</a>`:'vs '+esc(g.opp)} · ${g.d?new Date(g.d).toLocaleDateString('es-CL'):''}</li>`).join('')}</ul>`:''}`;
   $('#back').onclick=()=>setView('home');
   const cov=()=>{const v=coverage(c),e=$('#cov');if(e)e.textContent=`${v.n} posiciones en el curso. Wikibooks comenta ${v.wb}${v.pend?` (faltan ${v.pend} por consultar)`:''}; tus estudios de Lichess comentan ${v.st}.`};cov();bindStudyForm(cov);
@@ -2288,7 +2289,7 @@ function srcTxt(){const c={};for(const g of DATA.games)c[g.src||'cc']=(c[g.src||
 function viewStats(){const A=$('#app');if(!DATA){viewHome();return}
   const tbl=c=>{const m={};for(const g of DATA.games.filter(x=>x.c===c)){const o=m[g.f]||(m[g.f]={n:0,w:0,d:0,l:0,sc:0});o.n++;o.sc+=g.r;g.r===1?o.w++:g.r===.5?o.d++:o.l++}
     const rows=Object.entries(m).sort((a,b)=>b[1].n-a[1].n);
-    return`<div class="scroll"><table><thead><tr><th>Apertura</th><th class="n">Partidas</th><th class="n hide-s">V / T / D</th><th>Resultado</th><th class="n">Puntos</th></tr></thead><tbody>${rows.map(([f,o])=>`<tr><td>${esc(f)}</td><td class="n">${o.n}</td><td class="n hide-s">${o.w} / ${o.d} / ${o.l}</td><td><div class="wdl"><i style="width:${o.w/o.n*100}%"></i><i style="width:${o.d/o.n*100}%"></i><i style="width:${o.l/o.n*100}%"></i></div></td><td class="n" style="color:${o.sc/o.n>=.55?'var(--ok)':o.sc/o.n<.45?'var(--bad)':'inherit'}">${pct(o.sc/o.n)}</td></tr>`).join('')}</tbody></table></div>`};
+    return`<div class="scroll"><table><thead><tr><th>Apertura</th><th class="n">Partidas</th><th class="n hide-s">V / T / D</th><th>Resultado</th><th class="n">Puntos</th></tr></thead><tbody>${rows.map(([f,o])=>`<tr><td>${esc(esName(f))}</td><td class="n">${o.n}</td><td class="n hide-s">${o.w} / ${o.d} / ${o.l}</td><td><div class="wdl"><i style="width:${o.w/o.n*100}%"></i><i style="width:${o.d/o.n*100}%"></i><i style="width:${o.l/o.n*100}%"></i></div></td><td class="n" style="color:${o.sc/o.n>=.55?'var(--ok)':o.sc/o.n<.45?'var(--bad)':'inherit'}">${pct(o.sc/o.n)}</td></tr>`).join('')}</tbody></table></div>`};
   const tc={};DATA.games.forEach(g=>tc[g.t]=(tc[g.t]||0)+1);
   A.innerHTML=`<h1>Tus aperturas en números</h1><p class="sub">${DATA.games.length} partidas${srcTxt()} · ${Object.entries(tc).map(([k,v])=>`${k} ${v}`).join(' · ')}. Verde: 55% o más de puntos; rojo: menos de 45%.</p><h2><span class="side w"></span> Con blancas</h2>${tbl('w')}<h2><span class="side b"></span> Con negras</h2>${tbl('b')}`}
 
@@ -2303,10 +2304,11 @@ function viewImport(){const A=$('#app');const u=DATA?.users?DATA.users.cc:(DATA?
   <input type="file" id="pgn" accept=".pgn,.txt" multiple></details>
   ${toolsSec()}
   <p class="src" style="margin-top:20px">Piezas «cburnett» de Colin M.L. Burnett (licencia GPLv2+). Motor Stockfish (GPLv3). Nombres de aperturas: lichess-org/chess-openings (CC0).</p>
-  <h2>Fuentes de comentarios</h2><p class="sub">Wikibooks se consulta solo. Además puedes sumar estudios gratuitos de Lichess (cursos de aperturas hechos por la comunidad): sus comentarios se indexan por posición. <a href="https://lichess.org/study/topic/Openings/popular" target="_blank" rel="noopener">Ver estudios populares de aperturas</a>.</p>${studyForm()}
+  <h2>Fuentes de comentarios</h2><p class="sub">Wikibooks se consulta solo. Además puedes sumar estudios gratuitos de Lichess (cursos de aperturas hechos por la comunidad): sus comentarios se indexan por posición. <a href="https://lichess.org/study/topic/Openings/popular" target="_blank" rel="noopener">Ver estudios populares de aperturas</a>.</p>
+  <label class="chk1"><input type="checkbox" id="tron" ${TRON?'checked':''}> Traducir al español los comentarios de Wikibooks y de los estudios (traducción automática; siempre puedes ver el original)</label>${studyForm()}
   ${DATA?`<details><summary>Datos guardados</summary><div class="row"><button class="btn ghost" id="re">Volver a analizar</button><button class="btn ghost" id="rs">Reiniciar progreso de repaso</button><button class="btn ghost" id="del">Borrar todo</button></div><p class="log" id="log2"></p></details>`:''}`;
   const log=t=>{$('#log').textContent=t};const prog=(x,t)=>{$('#pb').style.width=Math.round(x*100)+'%';if(t)log(t)};
-  bindStudyForm();bindTools();
+  bindStudyForm();bindTools();$('#tron').onchange=e=>{TRON=e.target.checked;LS.set('ml.tron',TRON)};
   const getCls=()=>[...A.querySelectorAll('.chk input:checked')].map(i=>i.value);
   const getUsers=()=>({cc:$('#u').value.trim(),li:$('#ul').value.trim()});
   $('#f').onsubmit=async e=>{e.preventDefault();const us=getUsers(),months=+$('#m').value,classes=getCls();
@@ -2338,6 +2340,91 @@ async function runAnalysis(prog){
   const trees=await analyze(prog);LESSONS=buildLessons(trees);LS.set('ml.lessons',LESSONS);
   COURSES=await buildCourses(trees,prog);LS.set('ml.courses',COURSES);
   prog(.97,'Buscando trampas en tus aperturas…');const tr=await buildTraps(trees);if(tr.length){LESSONS=[...LESSONS,...tr];LS.set('ml.lessons',LESSONS)}prog(1,'Listo.')}
+
+/* ---------- nombres de aperturas en español ---------- */
+const nrm=s=>String(s).toLowerCase().replace(/['’]/g,'').replace(/-/g,' ').replace(/\s+/g,' ').trim();
+const FAM_ES=Object.fromEntries(Object.entries({
+"Sicilian Defense":"Defensa Siciliana","French Defense":"Defensa Francesa","Caro-Kann Defense":"Defensa Caro-Kann","Italian Game":"Apertura Italiana",
+"Ruy Lopez":"Apertura Española","Ruy Lopez Opening":"Apertura Española","Spanish Game":"Apertura Española","Scotch Game":"Apertura Escocesa","Scotch Gambit":"Gambito Escocés",
+"Queen's Gambit Declined":"Gambito de Dama Rehusado","Queen's Gambit Accepted":"Gambito de Dama Aceptado","Queen's Gambit":"Gambito de Dama",
+"Slav Defense":"Defensa Eslava","Semi-Slav Defense":"Defensa Semieslava","King's Indian Defense":"Defensa India de Rey","Queen's Indian Defense":"Defensa India de Dama",
+"Nimzo-Indian Defense":"Defensa Nimzoindia","Bogo-Indian Defense":"Defensa Bogo-India","Old Indian Defense":"Defensa India Antigua","Indian Defense":"Defensa India",
+"Grünfeld Defense":"Defensa Grünfeld","Grunfeld Defense":"Defensa Grünfeld","Neo-Grünfeld Defense":"Defensa Neo-Grünfeld","English Opening":"Apertura Inglesa",
+"Scandinavian Defense":"Defensa Escandinava","Pirc Defense":"Defensa Pirc","Modern Defense":"Defensa Moderna","Robatsch Defense":"Defensa Robatsch",
+"Alekhine Defense":"Defensa Alekhine","Alekhines Defense":"Defensa Alekhine","Dutch Defense":"Defensa Holandesa","Petrov's Defense":"Defensa Petrov","Petrovs Defense":"Defensa Petrov",
+"Russian Game":"Defensa Petrov (Partida Rusa)","Philidor Defense":"Defensa Philidor","King's Gambit Accepted":"Gambito de Rey Aceptado","King's Gambit Declined":"Gambito de Rey Rehusado",
+"King's Gambit":"Gambito de Rey","Vienna Game":"Partida Vienesa","Vienna Gambit":"Gambito Vienés","Four Knights Game":"Partida de los Cuatro Caballos","Three Knights Opening":"Apertura de los Tres Caballos",
+"Bishop's Opening":"Apertura de Alfil","King's Pawn Game":"Apertura de Peón de Rey","King's Pawn Opening":"Apertura de Peón de Rey","Queen's Pawn Game":"Apertura de Peón de Dama",
+"Queen's Pawn Opening":"Apertura de Peón de Dama","King's Knight Opening":"Apertura del Caballo de Rey","London System":"Sistema Londres","Colle System":"Sistema Colle",
+"Catalan Opening":"Apertura Catalana","Benoni Defense":"Defensa Benoni","Benko Gambit":"Gambito Benko","Budapest Defense":"Defensa Budapest","Englund Gambit":"Gambito Englund",
+"Center Game":"Partida del Centro","Danish Gambit":"Gambito Danés","Ponziani Opening":"Apertura Ponziani","Damiano Defense":"Defensa Damiano","Latvian Gambit":"Gambito Letón",
+"Elephant Gambit":"Gambito Elefante","Owen Defense":"Defensa Owen","Nimzowitsch Defense":"Defensa Nimzowitsch","Zukertort Opening":"Apertura Zukertort","Réti Opening":"Apertura Réti",
+"Reti Opening":"Apertura Réti","King's Indian Attack":"Ataque Indio de Rey","Bird Opening":"Apertura Bird","Trompowsky Attack":"Ataque Trompowsky","Torre Attack":"Ataque Torre",
+"Blackmar-Diemer Gambit":"Gambito Blackmar-Diemer","Tarrasch Defense":"Defensa Tarrasch","Polish Opening":"Apertura Polaca","Polish Defense":"Defensa Polaca","Grob Opening":"Apertura Grob",
+"Hungarian Opening":"Apertura Húngara","Nimzo-Larsen Attack":"Ataque Nimzo-Larsen","Rat Defense":"Defensa Rata","St. George Defense":"Defensa San Jorge","Richter-Veresov Attack":"Ataque Richter-Veresov",
+"Van't Kruijs Opening":"Apertura Van't Kruijs","Mieses Opening":"Apertura Mieses","Stonewall Attack":"Ataque Stonewall","Rapport-Jobava System":"Sistema Jobava","Jobava London System":"Sistema Jobava-Londres",
+"Pterodactyl Defense":"Defensa Pterodáctilo","Kangaroo Defense":"Defensa Canguro","English Defense":"Defensa Inglesa","Horwitz Defense":"Defensa Horwitz","Portuguese Opening":"Apertura Portuguesa",
+"Hippopotamus Defense":"Defensa Hipopótamo","Czech Defense":"Defensa Checa","Duras Gambit":"Gambito Duras","Greek Gambit":"Gambito Griego","Halloween Gambit":"Gambito Halloween",
+"Stafford Gambit":"Gambito Stafford","Smith-Morra Gambit":"Gambito Smith-Morra","Albin Countergambit":"Contragambito Albin","Falkbeer Countergambit":"Contragambito Falkbeer"
+}).map(([k,v])=>[nrm(k),v]));
+const KIND={variation:['Variante','f'],variations:['Variantes','f'],attack:['Ataque','m'],defense:['Defensa','f'],defence:['Defensa','f'],gambit:['Gambito','m'],countergambit:['Contragambito','m'],
+  system:['Sistema','m'],line:['Línea','f'],trap:['Trampa','f'],opening:['Apertura','f'],game:['Partida','f'],formation:['Formación','f'],sacrifice:['Sacrificio','m'],setup:['Esquema','m'],
+  countergambits:['Contragambito','m'],counterattack:['Contraataque','m'],complex:['Complejo','m'],deferred:['Diferida','f']};
+const ADJ={classical:['Clásico','Clásica'],classic:['Clásico','Clásica'],modern:['Moderno','Moderna'],closed:['Cerrado','Cerrada'],open:['Abierto','Abierta'],accelerated:['Acelerado','Acelerada'],
+  old:['Antiguo','Antigua'],normal:['Normal','Normal'],main:['Principal','Principal'],symmetrical:['Simétrico','Simétrica'],reversed:['Invertido','Invertida'],exchange:['del Cambio','del Cambio'],
+  advance:['del Avance','del Avance'],fianchetto:['del Fianchetto','del Fianchetto'],quiet:['Tranquilo','Tranquila'],delayed:['Retrasado','Retrasada'],hungarian:['Húngaro','Húngara'],
+  english:['Inglés','Inglesa'],french:['Francés','Francesa'],spanish:['Español','Española'],italian:['Italiano','Italiana'],russian:['Ruso','Rusa'],dutch:['Holandés','Holandesa'],
+  polish:['Polaco','Polaca'],swiss:['Suizo','Suiza'],czech:['Checo','Checa'],indian:['Indio','India'],scotch:['Escocés','Escocesa'],central:['Central','Central'],center:['del Centro','del Centro'],
+  centre:['del Centro','del Centro'],double:['Doble','Doble'],wing:['del Flanco','del Flanco'],kings:['de Rey','de Rey'],queens:['de Dama','de Dama'],knights:['de Caballos','de Caballos'],
+  bishops:['de Alfiles','de Alfiles'],declined:['Rehusado','Rehusada'],accepted:['Aceptado','Aceptada'],refused:['Rehusado','Rehusada'],improved:['Mejorado','Mejorada'],
+  american:['Americano','Americana'],german:['Alemán','Alemana'],austrian:['Austriaco','Austriaca'],yugoslav:['Yugoslavo','Yugoslava'],slav:['Eslavo','Eslava'],
+  aggressive:['Agresivo','Agresiva'],positional:['Posicional','Posicional'],traditional:['Tradicional','Tradicional'],rare:['Raro','Rara'],early:['Temprano','Temprana'],
+  irregular:['Irregular','Irregular'],standard:['Estándar','Estándar'],short:['Corto','Corta'],long:['Largo','Larga'],sharp:['Agudo','Aguda'],solid:['Sólido','Sólida'],
+  knight:['de Caballo','de Caballo'],dragon:['del Dragón','del Dragón'],berlin:['Berlinés','Berlinesa'],siberian:['Siberiano','Siberiana'],scandinavian:['Escandinavo','Escandinava'],sicilian:['Siciliano','Siciliana'],catalan:['Catalán','Catalana'],romanian:['Rumano','Rumana'],swedish:['Sueco','Sueca'],danish:['Danés','Danesa'],norwegian:['Noruego','Noruega'],belgrade:['Belgrado','Belgrado'],bishop:['de Alfil','de Alfil'],queen:['de Dama','de Dama'],king:['de Rey','de Rey'],pawn:['de Peón','de Peón'],rook:['de Torre','de Torre']};
+const WORD={with:'con',without:'sin',and:'y',the:'',of:'de',two:'Dos',three:'Tres',four:'Cuatro',five:'Cinco',variation:'Variante'};
+const MULTI=[[/^two knights$/i,'de los Dos Caballos'],[/^three knights$/i,'de los Tres Caballos'],[/^four knights$/i,'de los Cuatro Caballos'],[/^four pawns$/i,'de los Cuatro Peones'],
+  [/^two bishops$/i,'de los Dos Alfiles'],[/^main$/i,'principal'],[/^king'?s english$/i,'Inglesa del Rey'],[/^accelerated dragon$/i,'del Dragón Acelerado'],[/^queen'?s knight$/i,'del Caballo de Dama'],[/^king'?s knight$/i,'del Caballo de Rey']];
+function wordsES(ws,g){const i=g==='m'?0:1;return ws.map(w=>{const k=nrm(w);return ADJ[k]?ADJ[k][i]:WORD[k]!==undefined?WORD[k]:w}).filter(Boolean).join(' ')}
+function partES(p){let s=String(p).trim();if(!s)return s;
+  if(FAM_ES[nrm(s)])return FAM_ES[nrm(s)];
+  if(/^main line$/i.test(s))return'Línea principal';
+  let suf='';const m=s.match(/^(.*\S)\s+(Accepted|Declined|Refused|Deferred)$/i);
+  if(m){s=m[1];suf={accepted:' Aceptado',declined:' Rehusado',refused:' Rehusado',deferred:' Diferido'}[m[2].toLowerCase()]}
+  if(FAM_ES[nrm(s)])return FAM_ES[nrm(s)]+suf.toLowerCase();
+  const ws=s.split(/\s+/),last=nrm(ws[ws.length-1]);
+  if(KIND[last]){const [k,g]=KIND[last],rest=ws.slice(0,-1);if(!rest.length)return k+(g==='f'?suf.replace(/o$/,'a'):suf);
+    const rs=rest.join(' ');for(const [re,t] of MULTI)if(re.test(rs))return`${k} ${t}`+(g==='f'?suf.replace(/o$/,'a'):suf);
+    return(`${k} ${wordsES(rest,g)}`.trim())+(g==='f'?suf.replace(/o$/,'a'):suf)}
+  return wordsES(ws,'f')+suf}
+function esName(n){if(!n)return n;const s=String(n);const i=s.indexOf(': ');
+  if(i<0)return partES(s);return partES(s.slice(0,i))+': '+s.slice(i+2).split(', ').map(partES).join(', ')}
+const BOOKSET=new Set((typeof BOOK!=='undefined'?BOOK:[]).map(x=>x[0].slice(4)));
+function esNames(t){if(!t)return t;const parts=String(t).split('. '),out=[];
+  for(let i=0;i<parts.length;i++){let hit=false;for(let j=Math.min(parts.length-1,i+2);j>=i;j--){const c=parts.slice(i,j+1).join('. ');if(BOOKSET.has(c)){out.push(esName(c));i=j;hit=true;break}}if(!hit)out.push(parts[i])}
+  return out.join('. ')}
+
+/* ---------- traducción automática de comentarios ---------- */
+let TRC=LS.get('ml.tr',{}),TRON=LS.get('ml.tron',true),trT=null;
+const saveTR=()=>{clearTimeout(trT);trT=setTimeout(()=>{const ks=Object.keys(TRC);if(ks.length>1500)ks.slice(0,ks.length-1500).forEach(k=>delete TRC[k]);LS.set('ml.tr',TRC)},800)};
+const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))|0;return(h>>>0).toString(36)+'_'+s.length};
+function looksEs(t){const w=' '+String(t).toLowerCase().replace(/[^a-záéíóúñü ]/g,' ')+' ';
+  const es=(w.match(/ (el|la|los|las|que|del|con|una|para|por|las|blancas|negras|jugada|peón) /g)||[]).length,en=(w.match(/ (the|and|of|is|to|with|for|this|that|white|black|move|pawn) /g)||[]).length;return es>en}
+const fixSan=t=>t.replace(/\b([CATDR])(x?[a-h][1-8]|[a-h1-8]x?[a-h][1-8])/g,(m,p,r)=>({C:'N',A:'B',T:'R',D:'Q',R:'K'}[p])+r).replace(/\bO-O-O\b|\b0-0-0\b/g,'O-O-O').replace(/\b0-0\b/g,'O-O');
+function chunks(t,max){const out=[];let buf='';for(const s of t.match(/[^.!?\n]+[.!?]*\s*|\n+/g)||[t]){if((buf+s).length>max&&buf){out.push(buf);buf=''}buf+=s}if(buf)out.push(buf);return out}
+async function gTr(q){const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=es&dt=t&q='+encodeURIComponent(q));if(!r.ok)throw new Error(r.status);const j=await r.json();return j[0].map(x=>x[0]).join('')}
+async function mmTr(q){const r=await fetch('https://api.mymemory.translated.net/get?langpair=en|es&q='+encodeURIComponent(q));const j=await r.json();if(j.responseStatus!==200&&j.responseStatus!=='200')throw new Error('mm');return j.responseData.translatedText}
+async function tr(t){if(!t||looksEs(t))return t;const k=hsh(t);if(TRC[k])return TRC[k];
+  let out=null;
+  try{out=(await Promise.all(t.split('\n\n').map(async p=>{const r=[];for(const c of chunks(p,1400))r.push(await gTr(c));return r.join('')}))).join('\n\n')}
+  catch(e){try{out=(await Promise.all(t.split('\n\n').map(async p=>{const r=[];for(const c of chunks(p,450))r.push(await mmTr(c));return r.join('')}))).join('\n\n')}catch(e2){out=null}}
+  if(!out)return null;out=fixSan(out);TRC[k]=out;saveTR();return out}
+const paras=t=>String(t).split('\n\n').map(p=>`<p>${esc(p).replace(/\n/g,'<br>')}</p>`).join('');
+let trSeq=0;
+function trBlock(orig,cls){const id='tb'+(++trSeq);const need=TRON&&!looksEs(orig);
+  if(need)tr(orig).then(t=>{const el=document.getElementById(id);if(!el)return;
+    if(!t||t===orig){const n=el.querySelector('.trn');if(n)n.textContent=t===null?'No pude traducir este comentario; se muestra el original.':'';return}
+    let showO=false;const draw=()=>{el.innerHTML=`<div class="${cls}">${paras(showO?orig:t)}</div><div class="trn">${showO?'Original':'Traducción automática'} · <button class="lnk">${showO?'ver traducción':'ver original'}</button></div>`;el.querySelector('.lnk').onclick=()=>{showO=!showO;draw()}};draw()});
+  return`<div id="${id}"><div class="${cls}">${paras(orig)}</div>${need?'<div class="trn">Traduciendo…</div>':''}</div>`}
 
 /* ---------- comentarios ---------- */
 const IDEAS={
@@ -2500,7 +2587,7 @@ function ideaFor(sans,fallback){const bn=bookName(sans);let vk='';for(const k in
   let fam=family(bn||'');if(!IDEAS[fam]&&fallback)fam=family(fallback);if(!IDEAS[fam]&&fallback&&IDEAS[fallback])fam=fallback;
   return{bn,vk,fam,I:IDEAS[fam]||null}}
 function ideaHTML(color,x,open){const I=x.I||GEN,mine=color==='w'?I.w:I.b,opp=color==='w'?I.b:I.w,col=color==='w'?'blancas':'negras';
-  return`<div class="lbl">${x.vk?'Variante':'Apertura'}</div><b>${esc(x.vk||x.fam||x.bn||'Ideas generales')}</b>
+  return`<div class="lbl">${x.vk?'Variante':'Apertura'}</div><b>${esc(esName(x.vk||x.fam||x.bn)||'Ideas generales')}</b>
   <p>${esc(x.vk?VAR[x.vk]:mine)}</p>
   <details ${open?'open':''}><summary>Planes y errores típicos</summary>${x.vk?`<p><b>Tu plan con ${col}:</b> ${esc(mine)}</p>`:''}<p><b>Plan del rival:</b> ${esc(opp)}</p><p><b>Ojo:</b> ${esc(I.ojo)}</p></details>`}
 
@@ -2572,10 +2659,10 @@ function startItem(){const it=T.items[T.idx];T.it=it;T.spar=null;T.ch=new Chess(
   T.step=0;T.fails=0;T.first=true;T.sel=null;T.last=null;T.wait=false;T.msg='';T.cls='';T.note=it.puzzle?'':'';T.done=false;
   renderTrainer();setTimeout(advance,350)}
 function renderTrainer(){const A=$('#app'),it=T.it;
-  A.innerHTML=`<div class="row" style="margin-bottom:14px"><button class="btn ghost" id="back">← Lecciones</button><span class="sub" style="margin:0">${esc(T.title)} · ${T.idx+1} de ${T.items.length}</span></div>
+  A.innerHTML=`<div class="row" style="margin-bottom:14px"><button class="btn ghost" id="back">← Lecciones</button><span class="sub" style="margin:0">${esc(esName(T.title))} · ${T.idx+1} de ${T.items.length}</span></div>
   <div class="trainer"><div class="tb"><div class="board" id="bd"></div></div>
   <div class="cm" id="cm" aria-live="polite"><div class="msg" id="msg"></div><div class="note" id="note"></div><div class="theory" id="th"></div></div>
-  <div class="panel"><h3><span class="side ${it.color}"></span> ${esc(it.name||it.lesson?.title||'')}</h3>
+  <div class="panel"><h3><span class="side ${it.color}"></span> ${esc(esName(it.name||it.lesson?.title||''))}</h3>
   <div class="row"><div class="seg" role="group" aria-label="Modo"><button data-m="learn">Aprender</button><button data-m="practice">Practicar</button></div></div>
   <div class="moves" id="mv"></div>
   <div class="row"><button class="btn ghost" id="hint">Pista</button><button class="btn ghost" id="show">Ver jugada</button><button class="btn ghost" id="again">Reiniciar</button><button class="btn" id="next">Siguiente</button></div><div class="spar" id="spar"></div><div class="theory" id="xp"></div><div class="idea" id="idea"></div></div></div>`;window.scrollTo(0,0);T.ideaKey=T.thKey=T.xpKey=null;
@@ -2613,7 +2700,7 @@ function paint(){if(!T)return;const it=T.it,flip=it.color==='b',bd=$('#bd');
   if(T.ideaKey!==ik){T.ideaKey=ik;const box=$('#idea');const op=box.querySelector('details')?.open;box.innerHTML=ideaHTML(it.color,ix,op)}
   let note=T.note;if(T.wait){if(cur.ask)note=cur.ask;else if(T.mode==='learn')note=`Juega ${cur.san}. ${explain(T.ch.fen(),cur.san,T.last)} ${cur.note}`;else note='Tu turno: ¿qué juegas aquí?';if(T.fails>=3)note=`La jugada es ${cur.san}. ${cur.ask?'':cur.note}`}
   if(T.spar)note=T.spar.note;
-  $('#msg').textContent=T.spar?'':T.msg;$('#msg').className='msg '+(T.cls||'');if($('#note').textContent!==note){$('#note').textContent=note;const cm=$('#cm');if(cm)cm.scrollTop=0}
+  $('#msg').textContent=T.spar?'':T.msg;$('#msg').className='msg '+(T.cls||'');note=esNames(note);if($('#note').textContent!==note){$('#note').textContent=note;const cm=$('#cm');if(cm)cm.scrollTop=0}
   const sp=$('#spar');if(sp)sp.innerHTML=T.done&&!T.spar&&Eng.ok?`<div class="lbl">Sigue jugando contra el motor</div><p class="mut">Continúa esta posición 15 jugadas contra Stockfish para practicar los planes del medio juego.</p><div class="row">${LVL.map((l,i)=>`<button class="btn ghost" data-lv="${i}">${l.n}</button>`).join('')}</div>`:T.spar?(T.spar.html||''):'';
   $('#next').textContent=T.done?(T.idx+1>=T.items.length?'Terminar':'Siguiente →'):'Saltar';renderTheory();renderXP()}
 function renderTheory(){const it=T.it,box=$('#th');if(!box)return;
@@ -2622,14 +2709,14 @@ function renderTheory(){const it=T.it,box=$('#th');if(!box)return;
   const lbl=`<div class="lbl">Teoría ${sans.length?'después de '+esc(lineLabel(sans.slice(-1).map(x=>({san:x})),sans.length-1)):'de la posición inicial'}</div>`;
   if(hide){box.innerHTML='<div class="lbl">Teoría</div><p class="mut">Los comentarios aparecen después de tu jugada, para no darte la respuesta.</p>';return}
   const sc=SIDX[fenKey(pos(sans).fen())]||[];
-  box.innerHTML=lbl+sc.map(x=>`<blockquote>${esc(x.c)}<cite>${esc(x.s)}</cite></blockquote>`).join('')+'<div id="wbx"><p class="mut">Buscando en Wikibooks…</p></div>';
+  box.innerHTML=lbl+sc.map(x=>`<blockquote>${trBlock(x.c,'sc')}<cite>${esc(x.s)}</cite></blockquote>`).join('')+'<div id="wbx"><p class="mut">Buscando en Wikibooks…</p></div>';
   wbGet(sans).then(r=>{if(!T||T.thKey!==key)return;const w=$('#wbx');if(!w)return;
     if(r===null)w.innerHTML='<p class="mut">No pude conectarme a Wikibooks.</p>';
     else if(!r){if(sc.length){w.innerHTML='';return}
       let anc=null;for(let i=sans.length-1;i>0&&!anc;i--){const pre=sans.slice(0,i),k=pre.join(' '),st=SIDX[fenKey(pos(pre).fen())];if(WB[k])anc={pre,t:WB[k].t,u:WB[k].u};else if(st)anc={pre,st}}
-      w.innerHTML=anc?`<p class="mut">Esta posición exacta no tiene comentarios. Contexto de la última posición comentada (después de ${esc(lineLabel(anc.pre.slice(-1).map(x=>({san:x})),anc.pre.length-1))}):</p>`+(anc.st?anc.st.map(x=>`<blockquote>${esc(x.c)}<cite>${esc(x.s)}</cite></blockquote>`).join(''):`<div class="wb">${anc.t.split('\n\n').map(p=>`<p>${esc(p).replace(/\n/g,'<br>')}</p>`).join('')}</div><div class="src">Wikibooks · CC BY-SA 4.0 · <a href="${esc(anc.u)}" target="_blank" rel="noopener">ver página</a></div>`)
+      w.innerHTML=anc?`<p class="mut">Esta posición exacta no tiene comentarios. Contexto de la última posición comentada (después de ${esc(lineLabel(anc.pre.slice(-1).map(x=>({san:x})),anc.pre.length-1))}):</p>`+(anc.st?anc.st.map(x=>`<blockquote>${trBlock(x.c,'sc')}<cite>${esc(x.s)}</cite></blockquote>`).join(''):`${trBlock(anc.t,'wb')}<div class="src">Wikibooks · CC BY-SA 4.0 · <a href="${esc(anc.u)}" target="_blank" rel="noopener">ver página</a></div>`)
         :'<p class="mut">Ni Wikibooks ni tus estudios comentan esta posición. Los comentarios de jugada y de apertura siguen aplicando.</p>'}
-    else w.innerHTML=`<div class="wb">${r.t.split('\n\n').map(p=>`<p>${esc(p).replace(/\n/g,'<br>')}</p>`).join('')}</div><div class="src">Wikibooks, Chess Opening Theory · CC BY-SA 4.0 · <a href="${esc(r.u)}" target="_blank" rel="noopener">ver página</a> · <a href="https://translate.google.com/?sl=en&tl=es&op=translate&text=${encodeURIComponent(r.t.slice(0,4500))}" target="_blank" rel="noopener">traducir</a></div>`})}
+    else w.innerHTML=`${trBlock(r.t,'wb')}<div class="src">Wikibooks, Chess Opening Theory · CC BY-SA 4.0 · <a href="${esc(r.u)}" target="_blank" rel="noopener">ver página</a></div>`})}
 function advance(){if(!T)return;const it=T.it;
   if(T.step>=it.seq.length){T.done=true;T.wait=false;T.stats.tot++;if(T.first)T.stats.ok++;grade(it.id,T.first);
     T.msg=T.first?'¡Perfecto! Línea dominada a la primera.':'Completada. La repasarás pronto.';T.cls=T.first?'ok':'';paint();return}
@@ -2787,7 +2874,7 @@ function viewProgress(){const A=$('#app');if(!DATA){viewHome();return}
   <h2>Actividad de los últimos 30 días</h2><div class="act">${vals.map((v,i)=>`<div title="${days[i]}: ${v}"><i style="height:${Math.round(v/mx*100)}%"></i></div>`).join('')}</div><div class="actx"><span>${days[0].slice(5)}</span><span>hoy</span></div>
   <h2>Antes y después de estudiar</h2><p class="sub">Partidas · % de derrotas. El cambio aparece cuando tienes al menos 5 partidas después de empezar a estudiar.</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Apertura</th><th>Estudias desde</th><th class="n">Antes</th><th class="n">Después</th><th class="n">Cambio en derrotas</th><th>Puntos por mes</th></tr></thead><tbody>${rows.map(r=>{const ch=r.bef&&r.aft&&r.aft.n>=5?Math.round((r.aft.l-r.bef.l)*100):null;
-    return`<tr><td><span class="side ${r.color}"></span> ${esc(r.title)}</td><td>${r.start?new Date(r.start).toLocaleDateString('es-CL'):'Sin estudiar'}</td><td class="n">${cell(r.bef)}</td><td class="n">${cell(r.aft)}</td><td class="n" style="color:${ch==null?'inherit':ch<0?'var(--ok)':ch>0?'var(--bad)':'inherit'}">${ch==null?(r.start?'faltan partidas':'—'):(ch>0?'+':'')+ch+' pp'}</td><td>${spark(r.gs)}</td></tr>`}).join('')}</tbody></table></div>
+    return`<tr><td><span class="side ${r.color}"></span> ${esc(esName(r.title))}</td><td>${r.start?new Date(r.start).toLocaleDateString('es-CL'):'Sin estudiar'}</td><td class="n">${cell(r.bef)}</td><td class="n">${cell(r.aft)}</td><td class="n" style="color:${ch==null?'inherit':ch<0?'var(--ok)':ch>0?'var(--bad)':'inherit'}">${ch==null?(r.start?'faltan partidas':'—'):(ch>0?'+':'')+ch+' pp'}</td><td>${spark(r.gs)}</td></tr>`}).join('')}</tbody></table></div>
   ${(()=>{const ds=deviations(0);if(!ds.length)return'';const by={};for(const d of ds)for(const g of d.games){const k=new Date(g.d).toISOString().slice(0,7);by[k]=(by[k]||0)+1}
     const ks=Object.keys(by).sort().slice(-6);return`<h2>Desviaciones del repertorio por mes</h2><p class="sub">Partidas en que jugaste otra cosa en una posición que tienes estudiada. Debería bajar con el tiempo.</p><div class="devbars">${ks.map(k=>`<div><span>${k}</span><i style="width:${by[k]/Math.max(...ks.map(x=>by[x]))*100}%"></i><b>${by[k]}</b></div>`).join('')}</div>`})()}`}
 
