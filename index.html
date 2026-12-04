@@ -2312,7 +2312,10 @@ function treeAt(root,sans){let nd=root;for(const x of sans){nd=nd&&nd.ch[x];if(!
 function weakOpenings(){const m={};
   for(const g of DATA.games){if(g.f==='Sin nombre')continue;const k=g.c+'|'+g.f,o=m[k]||(m[k]={color:g.c,f:g.f,n:0,l:0,d:0,sc:0,games:[]});
     o.n++;o.sc+=g.r;if(g.r===0)o.l++;if(g.r===.5)o.d++;o.games.push(g)}
-  return Object.values(m).filter(o=>o.n>=5&&o.l>0).sort((a,b)=>b.l-a.l||b.l/b.n-a.l/a.n)}
+  // % de derrotas suavizado: con pocas partidas se acerca a tu promedio con ese color (evita que 3 de 5 pese más que 30 de 80)
+  const base={};for(const c of['w','b']){const gs=DATA.games.filter(g=>g.c===c);base[c]=gs.length?gs.filter(g=>g.r===0).length/gs.length:.4}
+  for(const o of Object.values(m))o.lr=(o.l+8*base[o.color])/(o.n+8);
+  return Object.values(m).filter(o=>o.n>=5&&o.l>0).sort((a,b)=>b.lr-a.lr||b.l-a.l)}
 function prefixOf(gs){const p=[];
   while(p.length<12){const c={};for(const g of gs)if(g.s.length>p.length&&p.every((x,i)=>g.s[i]===x))c[g.s[p.length]]=(c[g.s[p.length]]||0)+1;
     const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(!top||top[1]/gs.length<.6)break;p.push(top[0])}
@@ -2413,7 +2416,7 @@ function streakDays(){let s=0;for(let i=0;i<400;i++){const d=dstr(new Date(now()
 let HTAB=LS.get('ml.htab','foryou');
 const EXK={fix:['Corrige tus errores','target','Posiciones donde te equivocaste: encuentra la mejor jugada.'],pun:['Castiga a tus rivales','bolt','Errores frecuentes de tus rivales y cómo aprovecharlos.'],trap:['Trampas de tus aperturas','trap','Trampas clásicas: tenderlas y no caer en ellas.'],tac:['Táctica de tus aperturas','puzzle','Problemas de Lichess de las aperturas de tus cursos: los golpes típicos del medio juego.']};
 function lcard(l,badge){const ld=l.items.filter(due).length,m=Math.round(mastery(l)*100),isC=l.kind==='course';
-  const meta=isC?`<b class="bad">${l.losses} derrotas</b> de ${l.games} · ${l.items.length} líneas`:`${l.items.length} ${l.items.length>1?'líneas':'línea'}${l.games?` · ${l.games} partidas · ${pct(l.score)}`:''}`;
+  const meta=isC?`<b class="bad">${pct(l.losses/l.games)} de derrotas</b> (${l.losses} de ${l.games}) · ${l.items.length} líneas`:`${l.items.length} ${l.items.length>1?'líneas':'línea'}${l.games?` · ${l.games} partidas · ${pct(l.score)}`:''}`;
   return`<button class="card" ${isC?'data-c':'data-l'}="${esc(l.id)}"><div class="ctop"><span class="side ${l.color}"></span>${badge?`<span class="tag">${badge}</span>`:''}${ld?`<span class="due">${ld} por repasar</span>`:''}</div>
   <h3>${esc(esName(l.title))}</h3><p class="meta">${meta}</p><div class="mbar"><div class="bar"><i style="width:${m}%"></i></div><span>${m}%</span></div></button>`}
 function excard(k,ls){const items=ls.flatMap(l=>l.items.map(i=>({...i,lesson:l}))),[t,icn,desc]=EXK[k],nw=ls.filter(l=>l.color==='w').reduce((a,l)=>a+l.items.length,0),nb=ls.filter(l=>l.color==='b').reduce((a,l)=>a+l.items.length,0);
@@ -3349,7 +3352,7 @@ function viewProgress(){viewProgress0();checkAch();document.querySelectorAll('[d
 document.querySelector('nav').innerHTML=[['home','home','Lecciones'],['progress','chart','Progreso'],['stats','table','Estadísticas'],['import','dl','Importar']].map(([v,i,t])=>`<button data-v="${v}">${ic(i)}<span>${t}</span></button>`).join('');
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 setView(DATA&&LESSONS?'home':'import');
-Eng.init().then(ok=>{Eng.failed=!ok;$('#engDot').className='dot '+(ok?'ok':'bad');$('#engTxt').textContent=ok?'Motor Stockfish listo':'Motor no disponible';if(DATA&&LS.get('ml.pend',0))bgAnalysis(null);setTimeout(()=>syncNew(false),1200)});
+Eng.init().then(ok=>{Eng.failed=!ok;$('#engDot').className='dot '+(ok?'ok':'bad');$('#engTxt').textContent=ok?'Motor Stockfish listo':'Motor no disponible';if(DATA&&LS.get('ml.pend',0))bgAnalysis(null);setTimeout(()=>syncNew(false),1200);if(DATA&&LESSONS&&LS.get('ml.wv',1)<2){LS.set('ml.wv',2);runAnalysis(()=>{})}else LS.set('ml.wv',2)});
 window.__ml={start:(t,i)=>startSession(t,i),get C(){return COURSES},get T(){return T},get L(){return LESSONS},get D(){return DATA},Eng};
 }
 </script>
