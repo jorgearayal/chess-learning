@@ -239,6 +239,25 @@ nav button{display:inline-flex;align-items:center;gap:8px}nav .ic{width:18px;hei
   .ring{width:120px;height:120px}
 }
 
+/* barra rápida bajo el tablero: solo en celular */
+.qa{display:none}
+@media(max-width:600px){
+  body.training header,body.training nav{display:none}
+  body.training main{padding:max(8px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+  body.training .tbar{height:44px;margin-bottom:8px}
+  body.training .tbar .ibtn{width:40px;height:40px}
+  body.training{--rsv:calc(env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px) + 158px);
+    --bs:min(calc(100vw - 24px),calc(100vh - var(--rsv) - 120px));--bsd:min(calc(100vw - 24px),calc(100dvh - var(--rsv) - 120px))}
+  body.training .trainer{grid-template-areas:'cm' 'bd' 'qa' 'pn';gap:8px}
+  body.training .tb{justify-self:center;width:var(--bs);width:var(--bsd)}
+  body.training .cm{display:flex;flex-direction:column;justify-content:flex-start;gap:8px;overflow-y:auto;-webkit-overflow-scrolling:touch;height:calc(100vh - var(--rsv) - var(--bs));height:calc(100dvh - var(--rsv) - var(--bsd));max-height:none;min-height:96px;padding:10px 12px}
+  body.training .qa{grid-area:qa;display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;height:44px}
+  body.training .qa .btn{min-height:44px;padding:6px 8px;font-size:14px;gap:5px}.qa .ic{width:17px;height:17px}
+  body.training .panel .acts,body.training .panel #next{display:none}
+}
+
+body.training .cm>*{flex:none}
+
 </style>
 <script>/*
  * Copyright (c) 2020, Jeff Hlywa (jhlywa@gmail.com)
@@ -2328,7 +2347,7 @@ async function buildCourses(trees,prog){const ws=weakOpenings().slice(0,4),out=[
 
 /* ---------- vistas ---------- */
 let VIEW='home';
-function setView(v){VIEW=v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+function setView(v){VIEW=v;document.body.classList.remove('training');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   ({home:viewHome,stats:viewStats,import:viewImport,progress:viewProgress})[v]();window.scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 
@@ -2409,7 +2428,7 @@ function courseSec(){
   if(!COURSES.length)return'';
   return`<h2>Donde más pierdes</h2><p class="sub">Un curso por cada apertura con más derrotas: líneas teóricas y las respuestas que más te juegan.</p><div class="cards">${COURSES.map(c=>lcard(c)).join('')}</div>`}
 
-function viewCourse(c){VIEW='course';const A=$('#app');const col=c.color==='w'?'blancas':'negras';
+function viewCourse(c){VIEW='course';document.body.classList.remove('training');const A=$('#app');const col=c.color==='w'?'blancas':'negras';
   const names=[...new Set(c.items.map(i=>i.name))];
   A.innerHTML=`<div class="tbar"><button class="ibtn" id="back" aria-label="Volver">${ic('back')}</button><div class="tt"><div class="tts">Curso · <span class="side ${c.color}"></span></div></div></div>
   <h1>${esc(esName(c.title))}</h1><p class="sub">Entras por ${esc(lineLabel(c.prefix.map(s=>({san:s}))))||'la primera jugada'}. ${c.items.length} líneas: las principales de la teoría y las que más te juegan tus rivales.</p>
@@ -2809,6 +2828,7 @@ let ITAB=LS.get('ml.itab','idea');
 function renderTrainer(){const A=$('#app'),it=T.it;
   A.innerHTML=`<div class="tbar"><button class="ibtn" id="back" aria-label="Volver">${ic('back')}</button><div class="tt"><div class="tts">${esc(esName(T.title))}</div><div class="sbar"><i style="width:${Math.round(T.idx/T.items.length*100)}%"></i></div></div><span class="tcount">${T.idx+1}/${T.items.length}</span><button class="ibtn" id="snd" aria-label="${SND?'Silenciar':'Activar sonido'}">${ic(SND?'sound':'mute')}</button></div>
   <div class="trainer"><div class="tb"><div class="board" id="bd"></div></div>
+  <div class="qa"><button class="btn soft sm" id="qhint">${ic('bulb')}Pista</button><button class="btn soft sm" id="qshow">${ic('eye')}Ver</button><button class="btn sm" id="qnext">Saltar</button></div>
   <div class="cm" id="cm" aria-live="polite"><div class="msg" id="msg"></div><div class="note" id="note"></div><div class="theory" id="th"></div></div>
   <div class="panel"><div class="ph"><span class="side ${it.color}"></span><div class="seg" role="group" aria-label="Modo"><button data-m="learn">Aprender</button><button data-m="practice">Practicar</button></div></div>
   <h3 class="lname">${esc(esName(it.name||it.lesson?.title||''))}</h3>
@@ -2818,7 +2838,7 @@ function renderTrainer(){const A=$('#app'),it=T.it;
   <button class="btn big" id="next">Saltar</button>
   <div class="spar" id="spar"></div>
   <div class="itabs" role="tablist"><button data-i="idea">Ideas</button><button data-i="xp">Estadísticas</button></div><div class="ipane idea" id="idea"></div><div class="ipane theory" id="xp"></div></div></div>`;
-  window.scrollTo(0,0);T.ideaKey=T.thKey=T.xpKey=null;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==='home'));
+  document.body.classList.add('training');window.scrollTo(0,0);T.ideaKey=T.thKey=T.xpKey=null;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==='home'));
   const setI=()=>{A.querySelectorAll('.itabs button').forEach(b=>b.classList.toggle('on',b.dataset.i===ITAB));$('#idea').classList.toggle('hidden',ITAB!=='idea');$('#xp').classList.toggle('hidden',ITAB!=='xp')};
   A.querySelectorAll('.itabs button').forEach(b=>b.onclick=()=>{ITAB=b.dataset.i;LS.set('ml.itab',ITAB);setI()});setI();
   $('#snd').onclick=()=>{SND=!SND;LS.set('ml.snd',SND);$('#snd').innerHTML=ic(SND?'sound':'mute');if(SND)snd('move')};
@@ -2828,7 +2848,7 @@ function renderTrainer(){const A=$('#app'),it=T.it;
   $('#hint').onclick=()=>{if(!T.wait)return;T.first=false;T.fails=Math.max(T.fails,2);paint()};
   $('#show').onclick=()=>{if(!T.wait)return;T.first=false;T.fails=3;paint()};
   $('#again').onclick=()=>startItem();
-  $('#next').onclick=()=>{if(!T.done&&!confirmSkip())return;nextItem()};
+  $('#next').onclick=$('#qnext').onclick=()=>{if(!T.done&&!confirmSkip())return;nextItem()};$('#qhint').onclick=()=>$('#hint').click();$('#qshow').onclick=()=>$('#show').click();
   $('#bd').addEventListener('click',onSq);bindDrag($('#bd'));
   paint()}
 function notaHTML(it){const start=it.setup.length,cells=[];
@@ -2841,7 +2861,7 @@ function notaHTML(it){const start=it.setup.length,cells=[];
 function confirmSkip(){if(T.skipArm)return true;T.skipArm=true;T.msg='Pulsa Siguiente otra vez para saltar (cuenta como fallo).';T.cls='bad';paint();return false}
 function nextItem(){if(!T.done){grade(T.it.id,false);T.stats.tot++}T.skipArm=false;
   if(T.idx+1>=T.items.length){summary();return}T.idx++;startItem()}
-function summary(){const s=T.stats,r=s.tot?s.ok/s.tot:0,C=2*Math.PI*52;snd('done');
+function summary(){document.body.classList.remove('training');const s=T.stats,r=s.tot?s.ok/s.tot:0,C=2*Math.PI*52;snd('done');
   $('#app').innerHTML=`<section class="hero solo sum"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rt"/><circle cx="60" cy="60" r="52" class="rv" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-r)}"/></svg><b>${Math.round(r*100)}%</b></div>
   <div class="hmain"><div class="hi">Sesión terminada</div><h1>${r>=.8?'¡Excelente sesión!':r>=.5?'Buen trabajo':'Sigue practicando'}</h1><p class="hsub">${s.ok} de ${s.tot} a la primera. Los fallos vuelven hoy mismo; los aciertos, en unos días.</p>
   <div class="row"><button class="btn big" id="h">${ic('home')} Volver al inicio</button></div></div></section>`;$('#h').onclick=()=>{T=null;setView('home')}}
@@ -2867,7 +2887,7 @@ function paint(){if(!T)return;const it=T.it,flip=it.color==='b',bd=$('#bd');
   if(T.spar)note=T.spar.note;
   $('#msg').textContent=T.spar?'':T.msg;$('#msg').className='msg '+(T.cls||'');note=esNames(note);if($('#note').textContent!==note){$('#note').textContent=note;const cm=$('#cm');if(cm)cm.scrollTop=0}
   const sp=$('#spar');if(sp)sp.innerHTML=T.done&&!T.spar&&Eng.ok?`<div class="lbl">Sigue jugando contra el motor</div><p class="mut">Continúa esta posición 15 jugadas contra Stockfish para practicar los planes del medio juego.</p><div class="row">${LVL.map((l,i)=>`<button class="btn ghost" data-lv="${i}">${l.n}</button>`).join('')}</div>`:T.spar?(T.spar.html||''):'';
-  const nx=$('#next');nx.innerHTML=T.done?(T.idx+1>=T.items.length?`${ic('check')} Terminar`:`Siguiente ${ic('next')}`):`${ic('skip')} Saltar`;nx.classList.toggle('soft',!T.done);const ac=document.querySelector('.acts');if(ac)ac.classList.toggle('hidden',!!T.done);renderTheory();renderXP()}
+  const nx=$('#next');nx.innerHTML=T.done?(T.idx+1>=T.items.length?`${ic('check')} Terminar`:`Siguiente ${ic('next')}`):`${ic('skip')} Saltar`;nx.classList.toggle('soft',!T.done);const ac=document.querySelector('.acts');if(ac)ac.classList.toggle('hidden',!!T.done);const qn=$('#qnext');if(qn){qn.innerHTML=T.done?(T.idx+1>=T.items.length?`${ic('check')}Terminar`:`Siguiente${ic('next')}`):`${ic('skip')}Saltar`;qn.classList.toggle('soft',!T.done);$('#qhint').classList.toggle('hidden',!!T.done);$('#qshow').classList.toggle('hidden',!!T.done)}renderTheory();renderXP()}
 function renderTheory(){const it=T.it,box=$('#th');if(!box)return;
   const played=[...it.setup,...it.seq.slice(0,T.step).map(m=>m.san),...(T.spar?T.spar.sans:[])],hide=!T.spar&&T.wait&&(T.mode==='practice'||it.puzzle)&&T.fails<3;
   const sans=T.wait&&!hide&&!T.spar?[...played,it.seq[T.step].san]:played,key=(hide?'h|':'')+sans.join(' ');if(T.thKey===key)return;T.thKey=key;
