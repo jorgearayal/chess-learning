@@ -260,6 +260,7 @@ body.training .cm>*{flex:none}
 
 .hero .btn:not(.ghost){background:#fff;color:#0b4f4a}.hero .btn:not(.ghost) .ic{color:#0e8f86}
 .ring .rv{stroke:#3cc7bb}
+.cloud .form{border:0;padding:0;box-shadow:none;background:none;margin-top:6px}.cloud .sub+.sub{margin-top:8px}.cloud:hover{transform:none}
 
 </style>
 <script>/*
@@ -2464,6 +2465,7 @@ function viewStats(){const A=$('#app');if(!DATA){viewHome();return}
 
 function viewImport(){const A=$('#app');const u=DATA?.users?DATA.users.cc:(DATA?.user||LS.get('ml.user','')),ul=DATA?.users?.li||LS.get('ml.userli','');const cls=DATA?.classes||['blitz','rapid'];
   A.innerHTML=`<h1>Importar partidas</h1><p class="sub">Tus partidas se descargan directo desde las API públicas de chess.com y Lichess a tu navegador. Nada sale de tu computador. Completa una cuenta o ambas: se combinan en un solo repertorio.</p>
+  ${cloudSec()}
   <form class="form" id="f"><label>Usuario de chess.com<input type="text" id="u" value="${esc(u)}" autocomplete="off" placeholder="opcional"></label>
   <label>Usuario de Lichess<input type="text" id="ul" value="${esc(ul)}" autocomplete="off" placeholder="opcional"></label>
   <label>Período<select id="m">${[[1,'Último mes'],[3,'Últimos 3 meses'],[6,'Últimos 6 meses'],[12,'Último año'],[24,'Últimos 2 años']].map(([v,t])=>`<option value="${v}" ${v===(DATA?.months||6)?'selected':''}>${t}</option>`).join('')}</select></label>
@@ -2477,7 +2479,7 @@ function viewImport(){const A=$('#app');const u=DATA?.users?DATA.users.cc:(DATA?
   <label class="chk1"><input type="checkbox" id="tron" ${TRON?'checked':''}> Traducir al español los comentarios de Wikibooks y de los estudios (traducción automática; siempre puedes ver el original)</label>${studyForm()}
   ${DATA?`<details><summary>Datos guardados</summary><div class="row"><button class="btn ghost" id="re">Volver a analizar</button><button class="btn ghost" id="rs">Reiniciar progreso de repaso</button><button class="btn ghost" id="del">Borrar todo</button></div><p class="log" id="log2"></p></details>`:''}`;
   const log=t=>{$('#log').textContent=t};const prog=(x,t)=>{$('#pb').style.width=Math.round(x*100)+'%';if(t)log(t)};
-  bindStudyForm();bindTools();$('#tron').onchange=e=>{TRON=e.target.checked;LS.set('ml.tron',TRON)};
+  bindStudyForm();bindTools();bindCloud();$('#tron').onchange=e=>{TRON=e.target.checked;LS.set('ml.tron',TRON)};
   const getCls=()=>[...A.querySelectorAll('.chk input:checked')].map(i=>i.value);
   const getUsers=()=>({cc:$('#u').value.trim(),li:$('#ul').value.trim()});
   $('#f').onsubmit=async e=>{e.preventDefault();const us=getUsers(),months=+$('#m').value,classes=getCls();
@@ -3096,6 +3098,47 @@ function bindTools(){const t=x=>{$('#tlog').textContent=x};
     if(!XP.tok){l('Guardado sin token: las estadísticas quedan desactivadas.');return}l('Probando el token…');
     try{const j=await xpGet(new Chess().fen());l(`Funciona: ${fmtN(j.white+j.draws+j.black)} partidas en la posición inicial.`)}catch(err){l(err.message==='token'?'Lichess rechazó el token. Revisa que lo copiaste completo.':'No pude conectarme al explorador de Lichess. El token quedó guardado; prueba más tarde.')}}}
 
+
+/* ---------- respaldo en la nube (Gist privado de GitHub) ---------- */
+const GH={tok:'',id:'',ok:false};try{const g=JSON.parse(localStorage.getItem('ml.gh')||'{}');GH.tok=g.tok||'';GH.id=g.id||'';GH.ok=!!g.ok}catch(e){}
+let CL_DIRTY=false,CL_BUSY=false,CL_LAST=LS.get('ml.ghat','');
+(()=>{const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){o.call(this,k,v);if(this===localStorage&&typeof k==='string'&&k.startsWith('ml.')&&!['ml.gh','ml.ghat'].includes(k))CL_DIRTY=true}})();
+const GHDESC='Chess Learning — respaldo automático',GHFILE='chess-learning-respaldo.json';
+function cloudJSON(){const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('ml.')&&!['ml.gh','ml.ghat'].includes(k))d[k]=localStorage.getItem(k)}return JSON.stringify({app:'Chess Learning',v:1,at:new Date().toISOString(),data:d})}
+async function ghF(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{Authorization:'Bearer '+GH.tok,Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(r.status===401||r.status===403)throw new Error('token');if(!r.ok)throw new Error('http'+r.status);return r.json()}
+async function ghFind(){if(GH.id){try{return await ghF('/gists/'+GH.id)}catch(e){if(e.message==='token')throw e}}
+  for(let pg=1;pg<=5;pg++){const l=await ghF('/gists?per_page=100&page='+pg);const g=l.find(x=>x.description===GHDESC&&x.files[GHFILE]);if(g){GH.id=g.id;saveGH();return ghF('/gists/'+g.id)}if(l.length<100)break}return null}
+function saveGH(){localStorage.setItem('ml.gh',JSON.stringify(GH))}
+async function cloudPush(force){if(!GH.tok||CL_BUSY||(!force&&(!CL_DIRTY||!GH.ok)))return;CL_BUSY=true;const was=CL_DIRTY;CL_DIRTY=false;
+  try{const body=JSON.stringify({description:GHDESC,files:{[GHFILE]:{content:cloudJSON()}}});
+    if(!GH.id)await ghFind();
+    if(GH.id)await ghF('/gists/'+GH.id,{method:'PATCH',body});else{const g=await ghF('/gists',{method:'POST',body:JSON.stringify({description:GHDESC,public:false,files:{[GHFILE]:{content:cloudJSON()}}})});GH.id=g.id;saveGH()}
+    GH.ok=true;saveGH();CL_LAST=new Date().toISOString();localStorage.setItem('ml.ghat',JSON.stringify(CL_LAST));cloudStat();return true}
+  catch(e){CL_DIRTY=CL_DIRTY||was;cloudStat(e.message==='token'?'GitHub rechazó el token: revisa que tenga el permiso «gist».':'No pude respaldar (sin conexión). Reintento luego.');if(force)throw e}finally{CL_BUSY=false}}
+async function cloudPull(){const g=await ghFind();if(!g)return null;const f=g.files[GHFILE];let txt=f.content;
+  if(f.truncated){const r=await fetch(f.raw_url);txt=await r.text()}const j=JSON.parse(txt);if(j.app!=='Chess Learning'||!j.data)throw new Error('fmt');return j}
+function cloudApply(j){GH.ok=true;saveGH();for(const [k,v] of Object.entries(j.data))if(k.startsWith('ml.')&&!['ml.gh','ml.ghat'].includes(k))localStorage.setItem(k,v)}
+function cloudStat(err){const e=$('#clst');if(!e)return;if(err){e.textContent=err;return}
+  e.textContent=!GH.tok?'Desactivado.':!GH.ok?'En pausa: elige restaurar o reemplazar el respaldo de la nube.':CL_LAST?'Activo. Último respaldo: '+new Date(CL_LAST).toLocaleString('es-CL',{dateStyle:'medium',timeStyle:'short'}).replace(/\.$/,'')+'.':'Activo. Aún sin respaldos.'}
+setInterval(()=>cloudPush(),60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')cloudPush()});
+function cloudSec(){return`<section class="card cloud"><h2 style="margin-top:0">Respaldo en la nube</h2><p class="sub">Tu progreso se guarda solo en un Gist <b>privado</b> de tu cuenta de GitHub, cada minuto si hubo cambios y al salir de la app. Si borras el ícono o cambias de celular, pega el mismo token y recupera todo.</p>
+  <p class="sub">Crea el token en <a href="https://github.com/settings/tokens/new?scopes=gist&description=Chess%20Learning" target="_blank" rel="noopener">github.com/settings/tokens</a>: deja marcada solo la casilla <b>gist</b>, en «Expiration» elige «No expiration» y copia el token (empieza con <code>ghp_</code>).</p>
+  <form class="form" id="clf"><label>Token de GitHub<input type="password" id="cltok" value="${esc(GH.tok)}" autocomplete="off" placeholder="ghp_…"></label>
+  <div class="row"><button class="btn">Guardar y activar</button><button class="btn ghost" type="button" id="clpush" ${GH.tok?'':'disabled'}>Respaldar ahora</button><button class="btn ghost" type="button" id="clpull" ${GH.tok?'':'disabled'}>Restaurar desde la nube</button></div>
+  <p class="log" id="clst"></p></form></section>`}
+function bindCloud(){cloudStat();const st=x=>{$('#clst').textContent=x};
+  $('#clf').onsubmit=async e=>{e.preventDefault();GH.tok=$('#cltok').value.trim();GH.id='';saveGH();if(!GH.tok){st('Respaldo desactivado.');return}
+    st('Buscando respaldos en tu cuenta…');try{const j=await cloudPull();const empty=!localStorage.getItem('ml.data');
+      const when=j?new Date(j.at).toLocaleString('es-CL',{dateStyle:'medium',timeStyle:'short'}).replace(/\.$/,''):'';
+      if(j&&empty){cloudApply(j);st('Respaldo del '+when+' restaurado. Recargando…');setTimeout(()=>location.reload(),700);return}
+      $('#clpush').disabled=$('#clpull').disabled=false;
+      if(j){GH.ok=false;saveGH();st('Encontré un respaldo del '+when+'. Toca «Restaurar desde la nube» para traerlo, o «Respaldar ahora» para reemplazarlo con lo de este dispositivo.');return}
+      await cloudPush(true);toast('Respaldo en la nube activado.')}catch(err){st(err.message==='token'?'GitHub rechazó el token. Revisa que tenga el permiso «gist» y que lo copiaste completo.':'No pude conectarme con GitHub. Prueba de nuevo.')}};
+  $('#clpush').onclick=async()=>{st('Respaldando…');try{await cloudPush(true);toast('Respaldado en la nube.')}catch(e){}};
+  $('#clpull').onclick=async()=>{st('Descargando respaldo…');try{const j=await cloudPull();if(!j){st('No hay respaldos en tu cuenta todavía.');return}
+    cloudApply(j);st('Restaurado. Recargando…');setTimeout(()=>location.reload(),700)}catch(err){st(err.message==='token'?'GitHub rechazó el token.':'No pude descargar el respaldo.')}}}
 /* ---------- arranque ---------- */
 document.querySelector('nav').innerHTML=[['home','home','Lecciones'],['progress','chart','Progreso'],['stats','table','Estadísticas'],['import','dl','Importar']].map(([v,i,t])=>`<button data-v="${v}">${ic(i)}<span>${t}</span></button>`).join('');
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
