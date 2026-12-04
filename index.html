@@ -251,7 +251,7 @@ nav button{display:inline-flex;align-items:center;gap:8px}nav .ic{width:18px;hei
   body.training .trainer{grid-template-areas:'cm' 'bd' 'qa' 'pn';gap:8px}
   body.training .tb{justify-self:center;width:var(--bs);width:var(--bsd)}
   body.training .cm{display:flex;flex-direction:column;justify-content:flex-start;gap:8px;overflow-y:auto;-webkit-overflow-scrolling:touch;height:calc(100vh - var(--rsv) - var(--bs));height:calc(100dvh - var(--rsv) - var(--bsd));max-height:none;min-height:96px;padding:10px 12px}
-  body.training .qa{grid-area:qa;display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;height:44px}
+  body.training .qa{grid-area:qa;display:grid;grid-template-columns:1fr 1fr 48px 1.4fr;gap:8px;height:44px}
   body.training .qa .btn{min-height:44px;padding:6px 8px;font-size:14px;gap:5px}.qa .ic{width:17px;height:17px}
   body.training .panel .acts,body.training .panel #next{display:none}
 }
@@ -299,6 +299,12 @@ body.blind #bd .pc{opacity:0}body.blind.peek #bd .pc{opacity:1}body.blind #bd .s
 .kmo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.kmo button{all:unset;cursor:pointer;display:block;padding:8px 10px;border-radius:10px;background:var(--bg);line-height:1.45;font-size:14px}.kmo button:hover{outline:2px solid var(--acc)}
 .egraph{width:100%;height:110px;border-radius:8px;cursor:pointer;display:block;margin:6px 0 8px;border:1px solid var(--line)}
 .gnota .nc.bad{color:var(--bad);font-weight:700}
+.notebox{margin:8px 0;display:flex;flex-direction:column;gap:8px}.notebox textarea{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;resize:vertical}
+.edl{display:flex;flex-direction:column;gap:6px}.edr{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.edr .edp{color:var(--mut);font-size:13px;min-width:110px}.edr .edm{flex:1;font-weight:600}.edcl{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+#eb .sq{cursor:pointer}
+.qa #qnote{padding:6px}
+body.sim #qhint,body.sim #qshow,body.sim .seg,body.sim .acts,body.sim .lprog{display:none!important}body.sim.training .qa{grid-template-columns:48px 1fr}
 
 </style>
 <script>/*
@@ -2182,7 +2188,7 @@ function tclass(tc){if(!tc||tc==='-'||tc.includes('/'))return'daily';const[b,i]=
 
 async function finalize(raw,log){const out=[];
   for(let i=0;i<raw.length;i++){const g=raw[i];const s=validate(tokens(g.pgn));
-    if(s.length>=2)out.push({c:g.c,r:g.r,s,o:g.o,f:family(g.o),t:g.t,d:g.d,u:g.u,opp:g.opp,src:g.src});
+    if(s.length>=2){const ot=clockFrac(g.c,g.clk||(g.src!=='li'?pgnClocks(g.pgn):null),g.tc);out.push({c:g.c,r:g.r,s,o:g.o,f:family(g.o),t:g.t,d:g.d,u:g.u,opp:g.opp,src:g.src,...(ot!=null?{ot}:{})})}
     if(i%60===0){log(`Leyendo jugadas… ${i}/${raw.length}`);await wait(0)}}
   return out}
 
@@ -2200,14 +2206,14 @@ async function fetchChesscom(user,months,classes,log){
       if(g.rules!=='chess'||!classes.includes(g.time_class)||!g.pgn)continue;
       const c=g.white.username.toLowerCase()===u?'w':g.black.username.toLowerCase()===u?'b':null;if(!c)continue;
       const me=c==='w'?g.white:g.black,op=c==='w'?g.black:g.white;
-      raw.push({c,r:me.result==='win'?1:DRAWS.has(me.result)?.5:0,pgn:g.pgn,o:openName(g.eco),t:g.time_class,d:g.end_time*1000,u:g.url,opp:op.username,src:'cc'})}}
+      raw.push({c,r:me.result==='win'?1:DRAWS.has(me.result)?.5:0,pgn:g.pgn,o:openName(g.eco),t:g.time_class,d:g.end_time*1000,u:g.url,opp:op.username,src:'cc',tc:tcParse(g.time_control)})}}
   return raw}
 
 async function fetchLichess(user,months,classes,log){
   const perf=[];if(classes.includes('bullet'))perf.push('ultraBullet','bullet');if(classes.includes('blitz'))perf.push('blitz');
   if(classes.includes('rapid'))perf.push('rapid','classical');if(classes.includes('daily'))perf.push('correspondence');
   const since=Math.floor(Date.now()-months*30.44*DAY);
-  const r=await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(user)}?since=${since}&max=3000&perfType=${perf.join(',')}&opening=true&moves=true&clocks=false&evals=false`,{headers:{Accept:'application/x-ndjson'}});
+  const r=await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(user)}?since=${since}&max=3000&perfType=${perf.join(',')}&opening=true&moves=true&clocks=true&evals=false`,{headers:{Accept:'application/x-ndjson'}});
   if(r.status===404)throw new Error(`No encontré al usuario «${user}» en Lichess.`);
   if(r.status===429)throw new Error('Lichess pidió esperar (límite de descargas). Intenta de nuevo en un minuto.');
   if(!r.ok)throw new Error('Lichess respondió con error '+r.status+'.');
@@ -2217,7 +2223,7 @@ async function fetchLichess(user,months,classes,log){
     if(g.variant!=='standard'||!g.moves||['aborted','noStart','created','started','unknownFinish'].includes(g.status))return;
     const P=g.players||{},wu=(P.white?.user?.name||'').toLowerCase(),bu=(P.black?.user?.name||'').toLowerCase();
     const c=wu===u?'w':bu===u?'b':null;if(!c)return;const op=c==='w'?P.black:P.white;if(!op||op.aiLevel)return;
-    raw.push({c,r:g.winner?(g.winner===(c==='w'?'white':'black')?1:0):.5,pgn:g.moves,o:g.opening?.name||'',t:SP[g.speed]||'rapid',d:g.lastMoveAt||g.createdAt||0,u:'https://lichess.org/'+g.id,opp:op.user?.name||'Anónimo',src:'li'})};
+    raw.push({c,r:g.winner?(g.winner===(c==='w'?'white':'black')?1:0):.5,pgn:g.moves,o:g.opening?.name||'',t:SP[g.speed]||'rapid',d:g.lastMoveAt||g.createdAt||0,u:'https://lichess.org/'+g.id,opp:op.user?.name||'Anónimo',src:'li',clk:(g.clocks||[]).map(x=>x/100),tc:g.clock?[g.clock.initial,g.clock.increment]:null})};
   for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
     const ls=buf.split('\n');buf=ls.pop();ls.forEach(add);log(`Descargando de Lichess… ${n} partidas`)}
   add(buf);return raw}
@@ -2229,7 +2235,7 @@ function parsePGNFile(text,users,classes){const raw=[],us=users.filter(Boolean).
     if(!c||!h.Result||h.Result==='*'||(h.Variant&&h.Variant!=='Standard'))continue;
     const t=tclass(h.TimeControl);if(!classes.includes(t))continue;
     const r=h.Result==='1/2-1/2'?.5:(h.Result==='1-0')===(c==='w')?1:0;
-    raw.push({c,r,pgn:chunk,o:h.ECOUrl?openName(h.ECOUrl):(h.Opening||''),t,d:Date.parse((h.UTCDate||h.Date||'').replace(/\./g,'-'))||0,u:h.Link||h.Site||'',opp:c==='w'?h.Black:h.White,src:/lichess/i.test(h.Site||'')?'li':'cc'})}
+    raw.push({c,r,pgn:chunk,o:h.ECOUrl?openName(h.ECOUrl):(h.Opening||''),t,d:Date.parse((h.UTCDate||h.Date||'').replace(/\./g,'-'))||0,u:h.Link||h.Site||'',opp:c==='w'?h.Black:h.White,src:/lichess/i.test(h.Site||'')?'li':'cc',tc:tcParse(h.TimeControl),clk:pgnClocks(chunk)})}
   return raw}
 
 /* ---------- árbol ---------- */
@@ -2338,8 +2344,9 @@ function weakOpenings(){const m={};
     o.n++;o.sc+=g.r;if(g.r===0)o.l++;if(g.r===.5)o.d++;o.games.push(g)}
   // % de derrotas suavizado: con pocas partidas se acerca a tu promedio con ese color (evita que 3 de 5 pese más que 30 de 80)
   const base={};for(const c of['w','b']){const gs=DATA.games.filter(g=>g.c===c);base[c]=gs.length?gs.filter(g=>g.r===0).length/gs.length:.4}
-  for(const o of Object.values(m))o.lr=(o.l+8*base[o.color])/(o.n+8);
-  return Object.values(m).filter(o=>o.n>=5&&o.l>0).sort((a,b)=>b.lr-a.lr||b.l-a.l)}
+  for(const o of Object.values(m)){o.lr=(o.l+8*base[o.color])/(o.n+8);const e=EXP[expKey(o.color,o.f)];o.ex=e?e.l:base[o.color];o.gap=o.lr-o.ex}
+  // con estadísticas de tu nivel: cuánto más pierdes de lo que pierde un jugador de tu Elo en esa misma apertura
+  return Object.values(m).filter(o=>o.n>=5&&o.l>0).sort((a,b)=>b.gap-a.gap||b.l-a.l)}
 function prefixOf(gs){const p=[];
   while(p.length<12){const c={};for(const g of gs)if(g.s.length>p.length&&p.every((x,i)=>g.s[i]===x))c[g.s[p.length]]=(c[g.s[p.length]]||0)+1;
     const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(!top||top[1]/gs.length<.6)break;p.push(top[0])}
@@ -2355,7 +2362,7 @@ async function buildCourse(w,T){
     const ch=pos(sans),fen=ch.fen();if(ch.game_over())return leaf(moves,wt);
     if(ply<prefix.length){const x=prefix[ply],ns=[...sans,x];
       return rec(ns,[...moves,{san:x,me:mine,note:nameNote(ns)+(mine?'Así entras en esta apertura.':'La jugada que te lleva a esta apertura.')}],wt,0)}
-    if(mine){
+    if(mine){const ov=ovFor(color,sans,ch);if(ov){const ns=[...sans,ov];return rec(ns,[...moves,{san:ov,me:true,note:nameNote(ns)+'Tu elección para tu repertorio.'}],wt,bookAt(ns)?0:beyond+1)}
       const book=bn?Object.entries(bn.ch).sort((a,b)=>b[1].cnt-a[1].cnt):[];
       const hb=un?Object.entries(un.ch).sort((a,b)=>b[1].n-a[1].n)[0]:null;
       const hs=hb?`Tú jugabas ${hb[0]} aquí (${pg(hb[1].n)}, ${pct(hb[1].sc/hb[1].n)} de puntos).`:'';
@@ -2401,7 +2408,7 @@ async function buildCourses(trees,prog){const ws=weakOpenings().slice(0,4),out=[
 
 /* ---------- vistas ---------- */
 let VIEW='home';
-function setView(v){VIEW=v;EB.stop();document.body.classList.remove('training','blind','peek');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+function setView(v){VIEW=v;EB.stop();document.body.classList.remove('training','blind','peek','sim');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   ({home:viewHome,stats:viewStats,import:viewImport,progress:viewProgress})[v]();window.scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 
@@ -2488,7 +2495,7 @@ function viewCourse(c){VIEW='course';EB.stop();document.body.classList.remove('t
   A.innerHTML=`<div class="tbar"><button class="ibtn" id="back" aria-label="Volver">${ic('back')}</button><div class="tt"><div class="tts">Curso · <span class="side ${c.color}"></span></div></div></div>
   <h1>${esc(esName(c.title))}</h1><p class="sub">Entras por ${esc(lineLabel(c.prefix.map(s=>({san:s}))))||'la primera jugada'}. ${c.items.length} líneas: las principales de la teoría y las que más te juegan tus rivales.</p>
   <div class="kpis"><div class="kpi"><b>${c.games}</b><span>Partidas</span></div><div class="kpi"><b style="color:var(--bad)">${pct(c.losses/c.games)}</b><span>Derrotas (${c.losses})</span></div><div class="kpi"><b>${pct(c.score)}</b><span>Puntos</span></div><div class="kpi"><b>${pct(mastery(c))}</b><span>Dominio del curso</span></div></div>
-  <div class="row"><button class="btn big" id="go">${ic('play')} ${c.items.some(due)?'Repasar el curso':'Empezar el curso'}</button></div>
+  <div class="row"><button class="btn big" id="go">${ic('play')} ${c.items.some(due)?'Repasar el curso':'Empezar el curso'}</button><button class="btn big ghost" id="edit">Editar repertorio</button></div>
   ${(()=>{const x=ideaFor([],c.title),I=x.I||GEN,col=c.color==='w'?'blancas':'negras',vs=[...new Set(c.items.map(i=>{let k='';for(const v in VAR)if(i.name.startsWith(v)&&v.length>k.length)k=v;return k}).filter(Boolean))];
     return`<h2>Ideas principales</h2><div class="ideas2"><div><h3>Tu plan con ${col}</h3><p>${esc(c.color==='w'?I.w:I.b)}</p></div><div><h3>Plan del rival</h3><p>${esc(c.color==='w'?I.b:I.w)}</p></div><div><h3>Ojo</h3><p>${esc(I.ojo)}</p></div></div>
     ${vs.length?`<h2>Variantes que vas a estudiar</h2><dl class="vars">${vs.map(v=>`<dt>${esc(esName(v).split(': ').slice(1).join(': ')||esName(v))}</dt><dd>${esc(VAR[v])}</dd>`).join('')}</dl>`:''}`})()}
@@ -2497,7 +2504,7 @@ function viewCourse(c){VIEW='course';EB.stop();document.body.classList.remove('t
   <p class="sub" style="margin-top:14px">Pega aquí estudios de Lichess sobre esta apertura: sus comentarios aparecen en cada posición de tus líneas, incluso si llegas por otro orden de jugadas.</p>${studyForm()}
   <h2>Líneas</h2><div class="scroll"><table><thead><tr><th>Variante</th><th>Jugadas</th><th class="n">Dominio</th></tr></thead><tbody>${c.items.map((it,i)=>`<tr data-i="${i}" style="cursor:pointer"><td>${esc(esName(it.name))}</td><td style="font-size:14px">${esc(it.label)}</td><td class="n">${SRS[it.id]?(SRS[it.id].b>=3?'Dominada':due(it)?'Repasar':'En curso'):'Nueva'}</td></tr>`).join('')}</tbody></table></div>
   ${c.recent.length?`<h2>Revisa tus derrotas en esta apertura</h2><p class="sub">Dónde te saliste de la teoría, el gráfico de evaluación y los momentos en que se perdió la partida.</p><div class="mgl">${c.recent.map((g,i)=>`<button class="mgi" data-rv="${i}"><span class="res bad">${c.color==='w'?'0–1':'1–0'}</span><span class="pl">vs ${esc(g.opp)}</span><span class="yr">${g.d?new Date(g.d).toLocaleDateString('es-CL'):''}</span>${ic('next')}</button>`).join('')}</div>`:''}`;
-  $('#back').onclick=()=>setView('home');bindMG(c);A.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const r=c.recent[+b.dataset.rv],g=DATA.games.find(x=>x.u===r.u)||{...r,c:c.color,r:0};viewReview(c,g)});
+  $('#back').onclick=()=>setView('home');$('#edit').onclick=()=>viewEditor(c);bindMG(c);A.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const r=c.recent[+b.dataset.rv],g=DATA.games.find(x=>x.u===r.u)||{...r,c:c.color,r:0};viewReview(c,g)});
   const cov=()=>{const v=coverage(c),e=$('#cov');if(e)e.textContent=`${v.n} posiciones en el curso. Wikibooks comenta ${v.wb}${v.pend?` (faltan ${v.pend} por consultar)`:''}; tus estudios de Lichess comentan ${v.st}.`};cov();bindStudyForm(cov);
   $('#wbdl').onclick=async()=>{const b=$('#wbdl');b.disabled=true;const ps=coursePositions(c).filter(p=>!(p.join(' ') in WB));let i=0,fail=0;
     for(const p of ps){if(VIEW!=='course')return;const r=await wbGet(p);if(r===null)fail++;i++;b.textContent=`Descargando… ${i}/${ps.length}`;if(i%5===0)cov()}
@@ -2513,7 +2520,7 @@ function viewStats(){const A=$('#app');if(!DATA){viewHome();return}
     const rows=Object.entries(m).sort((a,b)=>b[1].n-a[1].n);
     return`<div class="scroll"><table><thead><tr><th>Apertura</th><th class="n">Partidas</th><th class="n hide-s">V / T / D</th><th>Resultado</th><th class="n">Puntos</th></tr></thead><tbody>${rows.map(([f,o])=>`<tr><td>${esc(esName(f))}</td><td class="n">${o.n}</td><td class="n hide-s">${o.w} / ${o.d} / ${o.l}</td><td><div class="wdl"><i style="width:${o.w/o.n*100}%"></i><i style="width:${o.d/o.n*100}%"></i><i style="width:${o.l/o.n*100}%"></i></div></td><td class="n" style="color:${o.sc/o.n>=.55?'var(--ok)':o.sc/o.n<.45?'var(--bad)':'inherit'}">${pct(o.sc/o.n)}</td></tr>`).join('')}</tbody></table></div>`};
   const tc={};DATA.games.forEach(g=>tc[g.t]=(tc[g.t]||0)+1);
-  A.innerHTML=`<h1>Tus aperturas en números</h1><p class="sub">${DATA.games.length} partidas${srcTxt()} · ${Object.entries(tc).map(([k,v])=>`${k} ${v}`).join(' · ')}. Verde: 55% o más de puntos; rojo: menos de 45%.</p><h2>Con blancas</h2>${tbl('w')}<h2>Con negras</h2>${tbl('b')}`}
+  A.innerHTML=`<h1>Tus aperturas en números</h1><p class="sub">${DATA.games.length} partidas${srcTxt()} · ${Object.entries(tc).map(([k,v])=>`${k} ${v}`).join(' · ')}. Verde: 55% o más de puntos; rojo: menos de 45%.</p>${expSec()}${clockSec()}<h2>Con blancas</h2>${tbl('w')}<h2>Con negras</h2>${tbl('b')}`}
 
 function viewImport(){const A=$('#app');const u=DATA?.users?DATA.users.cc:(DATA?.user||LS.get('ml.user','')),ul=DATA?.users?.li||LS.get('ml.userli','');const cls=DATA?.classes||['blitz','rapid'];
   A.innerHTML=`<h1>Importar partidas</h1><p class="sub">Tus partidas se descargan directo desde las API públicas de chess.com y Lichess a tu navegador. Nada sale de tu computador. Completa una cuenta o ambas: se combinan en un solo repertorio.</p>
@@ -2573,6 +2580,9 @@ async function bgAnalysis(missKeys){if(BG.on){BG.again=missKeys||[];return}BG.on
     for(const [i,w] of miss.entries()){bgSet(`Armando curso ${i+1} de ${miss.length}: ${esName(w.f)}…`);const c=await buildCourse(w,trees[w.color]);
       if(c.items.length){COURSES=[...(COURSES||[]).filter(x=>x.id!==c.id),c];LS.set('ml.courses',COURSES)}}
     bgSet('Buscando trampas en tus aperturas…');const tr=await buildTraps(trees);if(tr.length){LESSONS=[...LESSONS,...tr];LS.set('ml.lessons',LESSONS)}
+    if(await calcExpected(bgSet)){const before=(COURSES||[]).map(c=>c.id).sort().join();const r=assignCourses(trees);if(r.out.map(c=>c.id).sort().join()!==before){COURSES=r.out;LS.set('ml.courses',COURSES);
+      for(const w of r.miss){bgSet(`Armando curso: ${esName(w.f)}…`);const c=await buildCourse(w,trees[w.color]);if(c.items.length){COURSES=[...COURSES.filter(x=>x.id!==c.id),c];LS.set('ml.courses',COURSES)}}
+      toast('Ajusté tus cursos comparando tus resultados con los de jugadores de tu nivel.')}}
     await refineCourses(trees,bgSet);
     LS.set('ml.ec',EC);STORE.removeItem('ml.pend');toast('Análisis listo: ya tienes las lecciones de tus errores.')}
   catch(e){console.error(e)}finally{BG.on=false;if(BG.again){const k=BG.again;BG.again=null;bgAnalysis(k);return}if(VIEW==='home')viewHome()}}
@@ -2581,14 +2591,15 @@ function bankFor(w){let best=null;
     const n=w.games.filter(g=>B.every((x,i)=>g.s[i]===x)).length;if(n/w.n<.5)continue;
     if(!best||B.length>best.B.length||B.length===best.B.length&&n>best.n)best={b,B,n}}
   return best}
-function expandBank(w,T,hit){const {b,B}=hit,color=w.color,leaves=[];
+function expandBank(w,T,hit){const {b,B}=hit,color=w.color,leaves=[];let ovMiss=false;
   const nameNote=ns=>{const x=bookAt(ns);return x&&x.name?x.name+'. ':''};
   const isMine=ply=>(ply%2===0)===(color==='w');
   const pre=B.map((x,i)=>({san:x,me:isMine(i),note:nameNote(B.slice(0,i+1))+(isMine(i)?'Así entras en esta apertura.':'La jugada que te lleva a esta apertura.')}));
   const walk=(kids,sans,moves,wt)=>{if(!kids.length)return leaves.push({sans,moves,wt});
     const ply=sans.length,un=treeAt(T,sans);
     if(isMine(ply)){const hb=un?Object.entries(un.ch).sort((a,b)=>b[1].n-a[1].n)[0]:null;
-      const k=(hb&&kids.find(x=>x[0]===hb[0]))||kids[0],[san,code]=k,cp=+code.slice(1);
+      const ov=OVR[ovKey(color,sans)];if(ov&&!kids.some(x=>x[0]===ov))ovMiss=true;
+      const k=(ov&&kids.find(x=>x[0]===ov))||(hb&&kids.find(x=>x[0]===hb[0]))||kids[0],[san,code]=k,cp=+code.slice(1);
       const ok=[...new Set([...(k[2]?k[2].split(','):[]),...kids.map(x=>x[0])])].filter(x=>x!==san);let note;
       if(hb&&hb[0]===san)note=(code[0]==='o'||code[0]==='e'?'Tu jugada habitual, ':'Jugada teórica que ya conoces: ')+`${pg(hb[1].n)}, ${pct(hb[1].sc/hb[1].n)} de puntos.`;
       else{note=code==='t'?'Jugada principal de la teoría.':code==='s'?'Jugada teórica más sólida según el motor.':code[0]==='e'?`La mejor según el motor (${pawns(cp)} para ti).`:code[0]==='o'?`Fuera de la teoría: lo mejor según el motor (${pawns(cp)} para ti).`:'';
@@ -2602,10 +2613,10 @@ function expandBank(w,T,hit){const {b,B}=hit,color=w.color,leaves=[];
   const scored=ls.map(l=>{let deep=0,deepN=0;for(let i=B.length+1;i<=l.sans.length;i++){const k=treeAt(T,l.sans.slice(0,i));if(k&&k.n){deep=i;deepN=k.n}else break}
     return{...l,sc:l.wt+(deep>B.length?.6*(deepN/w.n)*(deep-B.length)/(l.sans.length-B.length):0)}}).sort((a,b)=>b.sc-a.sc).slice(0,10);
   const recent=w.games.filter(g=>g.r===0).sort((a,b)=>b.d-a.d).slice(0,5).map(g=>({opp:g.opp,d:g.d,u:g.u}));
-  return{id:'course:'+color+':'+w.f,kind:'course',color,title:w.f,games:w.n,losses:w.l,draws:w.d,score:w.sc/w.n,prefix:B,recent,bank:true,
+  return{id:'course:'+color+':'+w.f,kind:'course',color,title:w.f,games:w.n,losses:w.l,draws:w.d,score:w.sc/w.n,prefix:B,recent,bank:true,ovMiss,
     items:scored.map(l=>{const seq=[...pre,...l.moves];return{id:'cl:'+color+':'+l.sans.join(' '),color,setup:[],seq,label:lineLabel(seq),name:bookName(l.sans)||w.f}})}}
 function assignCourses(trees){const out=[],miss=[];
-  for(const w of weakOpenings().slice(0,4)){const px=(COURSES||[]).find(c=>c.id==='course:'+w.color+':'+w.f&&c.xp&&c.xp===XP.r);if(px){out.push({...px,games:w.n,losses:w.l,draws:w.d,score:w.sc/w.n});continue}const hit=bankFor(w);if(hit){const c=expandBank(w,trees[w.color],hit);if(c.items.length){out.push(c);if(c.items.length<4)miss.push(w);continue}}
+  for(const w of weakOpenings().slice(0,4)){const px=(COURSES||[]).find(c=>c.id==='course:'+w.color+':'+w.f&&c.xp&&c.xp===XP.r);if(px){out.push({...px,games:w.n,losses:w.l,draws:w.d,score:w.sc/w.n});continue}const hit=bankFor(w);if(hit){const c=expandBank(w,trees[w.color],hit);if(c.items.length){out.push(c);if(c.items.length<4||c.ovMiss)miss.push(w);continue}}
     const old=(COURSES||[]).find(c=>c.id==='course:'+w.color+':'+w.f&&!c.bank);if(old)out.push({...old,games:w.n,losses:w.l,draws:w.d,score:w.sc/w.n});miss.push(w)}
   return{out,miss}}
 
@@ -2922,7 +2933,7 @@ function coverage(c){const ps=coursePositions(c);let wb=0,st=0,pend=0;
 /* ---------- entrenador ---------- */
 const GL={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},GW={k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},VS='︎';
 let T=null;
-function startSession(title,items,opts={}){if(!items.length)return;VIEW='train';EB.stop();T={title,items,idx:0,mode:opts.mode||LS.get('ml.mode','learn'),opts,stats:{ok:0,tot:0}};document.body.classList.toggle('blind',!!opts.blind);document.body.classList.remove('peek');clearInterval(tickT.h);if(opts.timed){T.end=now()+opts.timed*1000;tickT.h=setInterval(tickT,250)}startItem();}
+function startSession(title,items,opts={}){if(!items.length)return;VIEW='train';EB.stop();T={title,items,idx:0,mode:opts.mode||LS.get('ml.mode','learn'),opts,stats:{ok:0,tot:0}};document.body.classList.toggle('blind',!!opts.blind);document.body.classList.toggle('sim',!!opts.sim);document.body.classList.remove('peek');clearInterval(tickT.h);if(opts.timed){T.end=now()+opts.timed*1000;tickT.h=setInterval(tickT,250)}startItem();}
 function startItem(){const it=T.items[T.idx];T.it=it;T.spar=null;T.ch=new Chess();for(const s of it.setup)T.ch.move(s);
   T.step=0;T.fails=0;T.first=true;T.auto=null;T.mvBad=false;T.sel=null;T.last=null;T.wait=false;T.msg='';T.cls='';T.note=it.puzzle?'':'';T.done=false;
   renderTrainer();setTimeout(advance,350)}
@@ -2930,13 +2941,13 @@ let ITAB=LS.get('ml.itab','idea');
 function renderTrainer(){const A=$('#app'),it=T.it;
   A.innerHTML=`<div class="tbar"><button class="ibtn" id="back" aria-label="Volver">${ic('back')}</button><div class="tt"><div class="tts">${esc(esName(T.title))}</div><div class="sbar"><i style="width:${Math.round(T.idx/T.items.length*100)}%"></i></div></div>${T.opts&&T.opts.timed?'<span class="tmr" id="tmr">3:00</span>':`<span class="tcount">${T.idx+1}/${T.items.length}</span>`}${T.opts&&T.opts.blind?`<button class="ibtn" id="peek" aria-label="Ver piezas">${ic('eye')}</button>`:''}<button class="ibtn" id="snd" aria-label="${SND?'Silenciar':'Activar sonido'}">${ic(SND?'sound':'mute')}</button></div>
   <div class="trainer"><div class="tb"><div class="evb" id="evb" role="img" aria-label="Barra de evaluación"><i></i><span></span></div><div class="board" id="bd"></div></div>
-  <div class="qa"><button class="btn soft sm" id="qhint">${ic('bulb')}Pista</button><button class="btn soft sm" id="qshow">${ic('eye')}Ver</button><button class="btn sm" id="qnext">Saltar</button></div>
-  <div class="cm" id="cm" aria-live="polite"><div class="msg" id="msg"></div><div class="note" id="note"></div><div class="theory" id="th"></div></div>
+  <div class="qa"><button class="btn soft sm" id="qhint">${ic('bulb')}Pista</button><button class="btn soft sm" id="qshow">${ic('eye')}Ver</button><button class="btn soft sm" id="qnote" aria-label="Nota personal">${ic('book')}</button><button class="btn sm" id="qnext">Saltar</button></div>
+  <div class="cm" id="cm" aria-live="polite"><div class="msg" id="msg"></div><div class="note" id="note"></div><div class="notebox hidden" id="notebox"></div><div class="theory" id="th"></div></div>
   <div class="panel"><div class="ph"><span class="side ${it.color}"></span><div class="seg" role="group" aria-label="Modo"><button data-m="learn">Aprender</button><button data-m="practice">Practicar</button></div></div>
   <h3 class="lname">${esc(esName(it.name||it.lesson?.title||''))}</h3>
   <div class="lprog"><div class="bar"><i id="lpb"></i></div><span id="lpt"></span></div>
   <div class="nota" id="mv"></div>
-  <div class="acts"><button class="btn soft sm" id="hint">${ic('bulb')}Pista</button><button class="btn soft sm" id="show">${ic('eye')}Ver jugada</button><button class="btn soft sm" id="again">${ic('redo')}Reiniciar</button></div>
+  <div class="acts"><button class="btn soft sm" id="hint">${ic('bulb')}Pista</button><button class="btn soft sm" id="show">${ic('eye')}Ver jugada</button><button class="btn soft sm" id="again">${ic('redo')}Reiniciar</button><button class="btn soft sm" id="nbtn">${ic('book')}Nota</button></div>
   <button class="btn big" id="next">Saltar</button>
   <div class="spar" id="spar"></div>
   <div class="itabs" role="tablist"><button data-i="idea">Ideas</button><button data-i="xp">Estadísticas</button></div><div class="ipane idea" id="idea"></div><div class="ipane theory" id="xp"></div></div></div>`;
@@ -2945,12 +2956,12 @@ function renderTrainer(){const A=$('#app'),it=T.it;
   A.querySelectorAll('.itabs button').forEach(b=>b.onclick=()=>{ITAB=b.dataset.i;LS.set('ml.itab',ITAB);setI()});setI();
   if($('#peek'))$('#peek').onclick=()=>document.body.classList.toggle('peek');if(T.opts&&T.opts.timed)tickT();$('#snd').onclick=()=>{SND=!SND;LS.set('ml.snd',SND);$('#snd').innerHTML=ic(SND?'sound':'mute');if(SND)snd('move')};
   $('#spar').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b||!T)return;if(T.spar){if(!T.spar.over)return;T.ch=new Chess();for(const x of[...T.it.setup,...T.it.seq.map(m=>m.san)])T.ch.move(x);T.last=null;T.spar=null}startSpar(+b.dataset.lv)});
-  $('#back').onclick=()=>{const l=T.opts&&T.opts.mode?null:T.it.lesson;clearInterval(tickT.h);T=null;document.body.classList.remove('blind','peek');l&&l.kind==='course'?viewCourse(l):setView('home')};
+  $('#back').onclick=()=>{const l=T.opts&&T.opts.mode?null:T.it.lesson;clearInterval(tickT.h);T=null;document.body.classList.remove('blind','peek','sim');l&&l.kind==='course'?viewCourse(l):setView('home')};
   A.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.m===T.mode);b.onclick=()=>{T.mode=b.dataset.m;LS.set('ml.mode',T.mode);renderTrainer()}});
   $('#hint').onclick=()=>{if(!T.wait)return;T.first=false;T.mvBad=true;T.fails=Math.max(T.fails,2);paint()};
   $('#show').onclick=()=>{if(!T.wait)return;T.first=false;T.mvBad=true;T.fails=3;paint()};
   $('#again').onclick=()=>startItem();
-  $('#next').onclick=$('#qnext').onclick=()=>{if(!T.done&&!confirmSkip())return;nextItem()};$('#qhint').onclick=()=>$('#hint').click();$('#qshow').onclick=()=>$('#show').click();
+  $('#next').onclick=$('#qnext').onclick=()=>{if(T.it.sim){if(T.spar&&T.spar.sim&&!T.spar.over&&!T.spar.busy)simEnd();else if(!T.spar||T.spar.over){T=null;setView('home')}return}if(!T.done&&!confirmSkip())return;nextItem()};$('#qhint').onclick=()=>$('#hint').click();$('#qshow').onclick=()=>$('#show').click();
   $('#bd').addEventListener('click',onSq);bindDrag($('#bd'));
   paint()}
 function notaHTML(it){const start=it.setup.length,cells=[];if(T.opts&&T.opts.blind)it.setup.forEach((x,i)=>cells.push({p:i,t:x,c:'done'}));
@@ -2981,16 +2992,17 @@ function paint(){if(!T||!$('#bd'))return;const it=T.it,flip=it.color==='b',bd=$(
   bd.innerHTML=h;const an=T.anim;T.anim=null;animMove(bd,an);
   const start=it.setup.length;
   const mvb=$('#mv');mvb.innerHTML=notaHTML(it);const cc=mvb.querySelector('.cur')||mvb.lastElementChild;if(cc)mvb.scrollTop=Math.max(0,cc.offsetTop-mvb.clientHeight/2);
-  const lp=T.done?1:T.step/it.seq.length;$('#lpb').style.width=Math.round(lp*100)+'%';$('#lpt').textContent=T.spar?'Sparring':T.done?'Línea completa':`${it.seq.filter((m,i)=>m.me&&i<T.step).length} de ${it.seq.filter(m=>m.me).length} jugadas`;
+  const lp=T.done?1:T.step/it.seq.length;$('#lpb').style.width=Math.round(lp*100)+'%';$('#lpt').textContent=T.spar?(T.spar.sim?'Partida de apertura':'Sparring'):T.done?'Línea completa':`${it.seq.filter((m,i)=>m.me&&i<T.step).length} de ${it.seq.filter(m=>m.me).length} jugadas`;
   const cur=it.seq[T.step];
   const played=[...it.setup,...it.seq.slice(0,T.step).map(m=>m.san),...(T.spar?T.spar.sans:[])],ix=ideaFor(played,it.lesson&&it.lesson.kind!=='fix'&&it.lesson.kind!=='pun'?it.lesson.title:''),ik=it.color+'|'+ix.vk+'|'+ix.fam;
   if(T.ideaKey!==ik){T.ideaKey=ik;const box=$('#idea');const op=box.querySelector('details')?.open;box.innerHTML=ideaHTML(it.color,ix,op)}
   let note=T.note;if(T.wait){if(cur.ask)note=cur.ask;else if(T.mode==='learn')note=`Juega ${cur.san}. ${explain(T.ch.fen(),cur.san,T.last)} ${cur.note}`;else note='Tu turno: ¿qué juegas aquí?';if(T.fails>=3)note=`La jugada es ${cur.san}. ${cur.ask?'':cur.note}`}
   if(T.spar)note=T.spar.note;
   if(T.opts&&T.opts.blind&&!T.spar){const pl=[...it.setup,...it.seq.slice(0,T.step).map(m=>m.san)];note=(pl.length?`Jugadas: ${lineLabel(pl.map(x=>({san:x})))}. `:'Posición inicial. ')+(T.wait?`Juegas con ${it.color==='w'?'blancas':'negras'}: ¿qué jugada sigue?`:note)}
+  {const nk=NOTES[noteKey(T.ch.fen())];if(nk&&(T.mode==='learn'||!T.wait||T.fails>=3||T.spar))note=(note?note+' ':'')+'Tu nota: '+nk}
   $('#msg').textContent=T.spar?'':T.msg;$('#msg').className='msg '+(T.cls||'');note=esNames(note);if($('#note').textContent!==note){$('#note').textContent=note;const cm=$('#cm');if(cm)cm.scrollTop=0}
   const sp=$('#spar');if(sp)sp.innerHTML=T.done&&!T.spar&&Eng.ok?`<div class="lbl">Sigue jugando contra el motor</div><p class="mut">Continúa esta posición 15 jugadas contra Stockfish para practicar los planes del medio juego.</p><div class="row">${LVL.map((l,i)=>`<button class="btn ghost" data-lv="${i}">${l.n}</button>`).join('')}</div>`:T.spar?(T.spar.html||''):'';
-  const nx=$('#next');nx.innerHTML=T.done?(T.idx+1>=T.items.length?`${ic('check')} Terminar`:`Siguiente ${ic('next')}`):`${ic('skip')} Saltar`;nx.classList.toggle('soft',!T.done);const ac=document.querySelector('.acts');if(ac)ac.classList.toggle('hidden',!!T.done);const qn=$('#qnext');if(qn){qn.innerHTML=T.done?(T.idx+1>=T.items.length?`${ic('check')}Terminar`:`Siguiente${ic('next')}`):`${ic('skip')}Saltar`;qn.classList.toggle('soft',!T.done);$('#qhint').classList.toggle('hidden',!!T.done);$('#qshow').classList.toggle('hidden',!!T.done)}renderTheory();renderXP();{const ev=$('#evb'),vis=!T.spar&&T.mode==='learn'&&!it.puzzle&&!(T.opts&&T.opts.mode);if(ev)ev.classList.toggle('hide',!vis);if(vis)EB.show(T.ch.fen(),it.color==='b');else EB.stop()}}
+  const nx=$('#next');nx.innerHTML=T.done?(T.idx+1>=T.items.length?`${ic('check')} Terminar`:`Siguiente ${ic('next')}`):`${ic('skip')} Saltar`;nx.classList.toggle('soft',!T.done);const ac=document.querySelector('.acts');if(ac)ac.classList.toggle('hidden',!!T.done);const qn=$('#qnext');if(qn){qn.innerHTML=T.done?(T.idx+1>=T.items.length?`${ic('check')}Terminar`:`Siguiente${ic('next')}`):`${ic('skip')}Saltar`;qn.classList.toggle('soft',!T.done);$('#qhint').classList.toggle('hidden',!!T.done);$('#qshow').classList.toggle('hidden',!!T.done)}if(it.sim){const t=T.spar&&T.spar.over?`${ic('home')} Salir`:`${ic('check')} Terminar`;nx.innerHTML=t;const q2=$('#qnext');if(q2)q2.innerHTML=t}renderTheory();renderXP();{const ev=$('#evb'),vis=!T.spar&&T.mode==='learn'&&!it.puzzle&&!(T.opts&&T.opts.mode);if(ev)ev.classList.toggle('hide',!vis);if(vis)EB.show(T.ch.fen(),it.color==='b');else EB.stop()}}
 function renderTheory(){const it=T.it,box=$('#th');if(!box)return;
   const played=[...it.setup,...it.seq.slice(0,T.step).map(m=>m.san),...(T.spar?T.spar.sans:[])],hide=!T.spar&&T.wait&&(T.mode==='practice'||it.puzzle)&&T.fails<3;
   const sans=T.wait&&!hide&&!T.spar?[...played,it.seq[T.step].san]:played,key=(hide?'h|':'')+sans.join(' ');if(T.thKey===key)return;T.thKey=key;
@@ -3005,7 +3017,7 @@ function renderTheory(){const it=T.it,box=$('#th');if(!box)return;
       w.innerHTML=anc?`<p class="mut">Esta posición exacta no tiene comentarios. Contexto de la última posición comentada (después de ${esc(lineLabel(anc.pre.slice(-1).map(x=>({san:x})),anc.pre.length-1))}):</p>`+(anc.st?anc.st.map(x=>`<blockquote>${trBlock(x.c,'sc')}<cite>${esc(x.s)}</cite></blockquote>`).join(''):`${trBlock(anc.t,'wb')}<div class="src">Wikibooks · CC BY-SA 4.0 · <a href="${esc(anc.u)}" target="_blank" rel="noopener">ver página</a></div>`)
         :'<p class="mut">Ni Wikibooks ni tus estudios comentan esta posición. Los comentarios de jugada y de apertura siguen aplicando.</p>'}
     else w.innerHTML=`${trBlock(r.t,'wb')}<div class="src">Wikibooks, Chess Opening Theory · CC BY-SA 4.0 · <a href="${esc(r.u)}" target="_blank" rel="noopener">ver página</a></div>`})}
-function advance(){if(!T)return;const it=T.it;
+function advance(){if(!T)return;const it=T.it;if(it.sim){if(!T.spar)simBegin();return}
   if(T.step>=it.seq.length){T.done=true;T.wait=false;T.stats.tot++;if(T.first)T.stats.ok++;grade(it.id,T.first);
     T.msg=T.first?'¡Perfecto! Línea dominada a la primera.':'Completada. La repasarás pronto.';T.cls=T.first?'ok':'';if(T.opts&&T.opts.blind&&T.first)LS.set('ml.blindok',LS.get('ml.blindok',0)+1);paint();if(T.opts&&T.opts.timed){setTimeout(()=>{if(T&&T.it===it&&T.end)nextItem()},650);return}if(T.first){setTimeout(()=>snd('done'),250);celebrate(it.puzzle?'¡Resuelto!':'¡Línea perfecta!')}return}
   const m=it.seq[T.step];
@@ -3050,16 +3062,16 @@ async function tryMove(from,to){const it=T.it,exp=it.seq[T.step],fenBefore=T.ch.
 const LVL=[{n:'Fácil',s:2,d:5},{n:'Medio',s:8,d:8},{n:'Difícil',s:20,d:12}],SPMAX=15;
 function startSpar(lv){T.spar={lv,sans:[],user:[],n:0,over:false,busy:false,html:'',note:`Sparring (${LVL[lv].n}): juega con ${T.it.color==='w'?'blancas':'negras'}.`};T.sel=null;
   if(T.ch.turn()!==T.it.color)sparEngine();else{T.spar.note+=' Tu turno.';paint()}}
-function sparOver(){return T.ch.game_over()||T.spar.n>=SPMAX}
+function sparOver(){return T.ch.game_over()||T.spar.n>=(T.spar.sim?30:SPMAX)}
 function sparMove(from,to){const fen=T.ch.fen(),mv=T.ch.move({from,to,promotion:'q'});if(!mv){paint();return}
-  T.spar.sans.push(mv.san);T.spar.user.push({fen,uci:mv.from+mv.to+(mv.promotion||''),san:mv.san,ply:T.it.setup.length+T.it.seq.length+T.spar.sans.length-1});T.spar.n++;T.last=mv;T.mark=null;T.anim=T.viaDrag?null:mv;T.viaDrag=false;mvSnd(mv);
+  T.spar.sans.push(mv.san);T.spar.user.push({fen,uci:mv.from+mv.to+(mv.promotion||''),san:mv.san,ply:T.it.setup.length+T.it.seq.length+T.spar.sans.length-1});T.spar.n++;if(T.spar.sim)simCheck(mv.san);T.last=mv;T.mark=null;T.anim=T.viaDrag?null:mv;T.viaDrag=false;mvSnd(mv);
   if(sparOver())return endSpar();sparEngine()}
-async function sparEngine(){const S=T.spar;S.busy=true;S.note='El motor piensa…';paint();
+async function sparEngine(){if(T.spar.sim)return simEngine();const S=T.spar;S.busy=true;S.note='El motor piensa…';paint();
   const L=LVL[S.lv],r=await Eng.play(T.ch.fen(),L.s,L.d);if(!T||T.spar!==S)return;
   if(!r||!r.best||r.best==='(none)'){S.busy=false;return endSpar()}
   const mv=T.ch.move({from:r.best.slice(0,2),to:r.best.slice(2,4),promotion:r.best[4]||'q'});S.sans.push(mv.san);T.last=mv;T.anim=mv;mvSnd(mv);S.busy=false;
   if(T.ch.game_over())return endSpar();S.note=`El motor jugó ${mv.san}. Tu turno (jugada ${S.n+1} de ${SPMAX}).`;paint()}
-async function endSpar(){const S=T.spar;S.over=true;S.note='Partida terminada. Analizando tus jugadas…';paint();
+async function endSpar(){if(T.spar.sim)return simEnd();const S=T.spar;S.over=true;S.note='Partida terminada. Analizando tus jugadas…';paint();
   const errs=[];for(const u of S.user){const r0=await Eng.eval(u.fen,10);if(!r0)continue;const r=u.uci===r0.best?r0:await Eng.eval(u.fen,10,u.uci);
     const loss=r?r0.cp-r.cp:0;if(loss>=120)errs.push({...u,loss,best:sanOf(u.fen,r0.best)})}
   if(!T||T.spar!==S)return;
@@ -3164,7 +3176,7 @@ function viewProgress0(){const A=$('#app');if(!DATA){viewHome();return}
   const cell=x=>x?`${x.n} · ${pct(x.l)}`:'—';
   A.innerHTML=`<h1>Tu progreso</h1><p class="sub">Compara tus resultados en cada apertura antes y después de empezar a estudiarla en la app.</p>
   <div class="kpis"><div class="kpi"><b>${streak}</b><span>Días seguidos entrenando</span></div><div class="kpi"><b>${vals.filter(Boolean).length}</b><span>Días activos (30 días)</span></div><div class="kpi"><b>${vals.reduce((a,b)=>a+b,0)}</b><span>Ejercicios (30 días)</span></div><div class="kpi"><b>${dom} / ${items.length}</b><span>Líneas dominadas</span></div></div>
-  ${goalSec()}${achSec()}
+  ${weekSec()}${goalSec()}${achSec()}
   <h2>Actividad de los últimos 30 días</h2><div class="act">${vals.map((v,i)=>`<div title="${days[i]}: ${v}"><i style="height:${Math.round(v/mx*100)}%"></i></div>`).join('')}</div><div class="actx"><span>${days[0].slice(5)}</span><span>hoy</span></div>
   <h2>Antes y después de estudiar</h2><p class="sub">Partidas · % de derrotas. El cambio aparece cuando tienes al menos 5 partidas después de empezar a estudiar.</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Apertura</th><th>Estudias desde</th><th class="n">Antes</th><th class="n">Después</th><th class="n">Cambio en derrotas</th><th>Puntos por mes</th></tr></thead><tbody>${rows.map(r=>{const ch=r.bef&&r.aft&&r.aft.n>=5?Math.round((r.aft.l-r.bef.l)*100):null;
@@ -3173,9 +3185,9 @@ function viewProgress0(){const A=$('#app');if(!DATA){viewHome();return}
     const ks=Object.keys(by).sort().slice(-6);return`<h2>Desviaciones del repertorio por mes</h2><p class="sub">Partidas en que jugaste otra cosa en una posición que tienes estudiada. Debería bajar con el tiempo.</p><div class="devbars">${ks.map(k=>`<div><span>${k}</span><i style="width:${by[k]/Math.max(...ks.map(x=>by[x]))*100}%"></i><b>${by[k]}</b></div>`).join('')}</div>`})()}`}
 
 /* ---------- exportar PGN y respaldo ---------- */
-function pgnTree(items){const root={k:new Map()};for(const it of items){let n=root;for(const m of[...it.setup.map(x=>({san:x})),...it.seq]){let c=n.k.get(m.san);if(!c){c={san:m.san,note:'',k:new Map()};n.k.set(m.san,c)}if(!c.note&&m.note)c.note=m.note;n=c}}return root}
+function pgnTree(items){const root={k:new Map()};for(const it of items){let n=root;const ch=new Chess();for(const m of[...it.setup.map(x=>({san:x})),...it.seq]){ch.move(m.san);let c=n.k.get(m.san);if(!c){c={san:m.san,note:'',fk:fenKey(ch.fen()),k:new Map()};n.k.set(m.san,c)}if(!c.note&&m.note)c.note=m.note;n=c}}return root}
 const pcm=t=>String(t).replace(/[{}]/g,'').replace(/\s+/g,' ').trim();
-function pgnMv(c,p,force){return(p%2===0?`${p/2+1}. `:force?`${Math.floor(p/2)+1}... `:'')+c.san+(c.note?` {${pcm(c.note)}}`:'')}
+function pgnMv(c,p,force){const my=c.fk&&NOTES[c.fk];return(p%2===0?`${p/2+1}. `:force?`${Math.floor(p/2)+1}... `:'')+c.san+(c.note?` {${pcm(c.note)}}`:'')+(my?` {Mi nota: ${pcm(my)}}`:'')}
 function pgnLine(node,ply,force){const kids=[...node.k.values()];if(!kids.length)return'';const main=kids[0];let s=pgnMv(main,ply,force);
   for(const v of kids.slice(1)){const t=pgnLine(v,ply+1,!!v.note);s+=' ('+pgnMv(v,ply,true)+(t?' '+t:'')+')'}
   const t=pgnLine(main,ply+1,!!main.note||kids.length>1);return s+(t?' '+t:'')}
@@ -3345,8 +3357,8 @@ function timedItems(){const seen=allItems().filter(i=>SRS[i.id]),pool=seen.lengt
 const TIMED=180;
 function modesSec(){const h=hardItems().length,bl=blindItems().length,n=allItems().length,best=LS.get('ml.best3',0);
   const card=(k,icn,t,d,meta,dis)=>`<button class="card ex mode" data-mode="${k}" ${dis?'disabled':''}><div class="ctop"><span class="exi">${ic(icn)}</span></div><h3>${t}</h3><p class="meta">${d}</p><p class="meta"><b>${meta}</b></p></button>`;
-  return`<h2>Modos de práctica</h2><div class="cards">${card('hard','target','Jugadas difíciles','Las posiciones donde más te equivocas, para repasarlas solas.',h?`${h} ${h===1?'posición':'posiciones'}`:'Aún no tienes fallos',!h)}${card('timed','clock','Contrarreloj','3 minutos para resolver todas las líneas que puedas, sin pistas.',best?`Récord: ${best} a la primera`:'Sin récord todavía',!n)}${card('blind','eyeoff','A ciegas','Juega tus líneas sin ver las piezas: solo las jugadas escritas. Entrena la visualización.',`${bl} líneas`,!bl)}</div>`}
-function bindModes(C){C.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const k=b.dataset.mode;
+  return`<h2>Modos de práctica</h2><div class="cards"><div class="card ex mode"><div class="ctop"><span class="exi">${ic('sword')}</span></div><h3>Partida de apertura</h3><p class="meta">Juega desde la jugada 1 contra un rival que responde como los jugadores de tu nivel, hasta salir de la teoría. Te dice si seguiste tu repertorio.</p><div class="row" style="margin-top:auto"><button class="btn sm" data-simc="w">Con blancas</button><button class="btn sm ghost" data-simc="b">Con negras</button></div></div>${card('hard','target','Jugadas difíciles','Las posiciones donde más te equivocas, para repasarlas solas.',h?`${h} ${h===1?'posición':'posiciones'}`:'Aún no tienes fallos',!h)}${card('timed','clock','Contrarreloj','3 minutos para resolver todas las líneas que puedas, sin pistas.',best?`Récord: ${best} a la primera`:'Sin récord todavía',!n)}${card('blind','eyeoff','A ciegas','Juega tus líneas sin ver las piezas: solo las jugadas escritas. Entrena la visualización.',`${bl} líneas`,!bl)}</div>`}
+function bindModes(C){C.querySelectorAll('[data-simc]').forEach(b=>b.onclick=e=>{e.stopPropagation();startSim(b.dataset.simc)});C.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const k=b.dataset.mode;
   if(k==='hard')startSession('Jugadas difíciles',hardItems(),{mode:'practice'});
   if(k==='timed')startSession('Contrarreloj',timedItems(),{mode:'practice',timed:TIMED});
   if(k==='blind')startSession('A ciegas',blindItems(),{mode:'practice',blind:true})})}
@@ -3467,7 +3479,7 @@ async function buildCourseXP(w,T,prefix){const color=w.color,leaves=[],nameNote=
     const j=await xpLevel(fen),ms=(j.moves||[]).filter(m=>nG(m)>0),tot=ms.reduce((a,m)=>a+nG(m),0);
     if(tot<40)return leaves.push({moves,sans,wt});
     const lvl=XP.r.replace(',','–');
-    if(mine){const hb=un?Object.entries(un.ch).sort((a,b)=>b[1].n-a[1].n)[0]:null,cands=ms.slice(0,4).map(m=>m.san);if(hb&&hb[1].n>=2&&!cands.includes(hb[0]))cands.push(hb[0]);
+    if(mine){const ov=ovFor(color,sans,ch);if(ov){const ns=[...sans,ov];return rec(ns,[...moves,{san:ov,me:true,note:nameNote(ns)+'Tu elección para tu repertorio.'}],wt)}const hb=un?Object.entries(un.ch).sort((a,b)=>b[1].n-a[1].n)[0]:null,cands=ms.slice(0,4).map(m=>m.san);if(hb&&hb[1].n>=2&&!cands.includes(hb[0]))cands.push(hb[0]);
       const r0=await Eng.eval(fen,12),loss={};if(!r0)return leaves.push({moves,sans,wt});
       for(const x of cands){let u;try{u=uciOf(ch,x)}catch(e){continue}if(u===r0.best){loss[x]=0;continue}const r=await Eng.eval(fen,12,u);loss[x]=r?r0.cp-r.cp:999}
       const ok=cands.filter(x=>(loss[x]??999)<40||(hb&&x===hb[0]&&(loss[x]??999)<90));let pick,note;const st=x=>ms.find(m=>m.san===x);
@@ -3499,11 +3511,137 @@ async function refineCourses(trees,say){if(!XP.tok||!COURSES)return;const ws=wea
     try{const nc=await buildCourseXP(w,trees[w.color],c.prefix||prefixOf(w.games));if(nc.items.length>=3){COURSES=COURSES.map(x=>x.id===nc.id?nc:x);LS.set('ml.courses',COURSES)}}
     catch(e){if(e.message==='429'||e.message==='token')return;console.warn(e)}}}
 
+/* ---------- notas personales por posición ---------- */
+let NOTES=LS.get('ml.notes',{});
+const noteKey=fen=>fenKey(fen);
+function noteUI(){const box=$('#notebox');if(!box||!T)return;const k=noteKey(T.ch.fen()),v=NOTES[k]||'';
+  box.innerHTML=`<label class="lbl" for="ntx">Tu nota para esta posición</label><textarea id="ntx" rows="3" maxlength="500" placeholder="Ej.: aquí no apurar d5; primero completar el desarrollo.">${esc(v)}</textarea><div class="row"><button class="btn sm" id="nsave">Guardar nota</button>${v?'<button class="btn ghost sm" id="ndel">Borrar</button>':''}</div>`;
+  $('#nsave').onclick=()=>{const t=$('#ntx').value.trim();if(t)NOTES[k]=t;else delete NOTES[k];LS.set('ml.notes',NOTES);box.classList.add('hidden');toast(t?'Nota guardada: aparecerá cada vez que llegues a esta posición.':'Nota borrada.');T.thKey=null;paint()};
+  const d=$('#ndel');if(d)d.onclick=()=>{delete NOTES[k];LS.set('ml.notes',NOTES);box.classList.add('hidden');toast('Nota borrada.');paint()}}
+document.addEventListener('click',e=>{const b=e.target.closest('#nbtn,#qnote');if(!b||!T)return;const box=$('#notebox');if(!box)return;const open=box.classList.contains('hidden');box.classList.toggle('hidden',!open);if(open)noteUI()});
+
+/* ---------- partida de apertura contra rivales realistas ---------- */
+function simRepMap(color){const m=new Map();for(const l of[...(COURSES||[]),...(LESSONS||[]).filter(x=>x.kind==='rep')]){if(l.color!==color)continue;for(const it of l.items){const p=[...it.setup];for(const s of it.seq){if(s.me){const k=p.join(' ');if(!m.has(k))m.set(k,new Set());m.get(k).add(s.san)}p.push(s.san)}}}return m}
+function startSim(color){LS.set('ml.simc',color);startSession('Partida de apertura',[{id:'sim',color,setup:[],seq:[],name:'Partida de apertura',sim:true}],{mode:'practice',sim:true})}
+function simBegin(){const S={sim:true,lv:1,sans:[],user:[],n:0,over:false,busy:false,html:'',inRep:true,rep:simRepMap(T.it.color),repN:0,dev:null,note:`Partida de apertura con ${T.it.color==='w'?'blancas':'negras'}: tu rival responde como los jugadores de tu nivel${XP.tok?' en Lichess':''}. Juega tu repertorio hasta salir de la teoría.`};
+  T.spar=S;T.sel=null;if(T.ch.turn()!==T.it.color)simEngine();else{S.note+=' Tu turno.';paint()}}
+function simCheck(san){const S=T.spar,path=S.sans.slice(0,-1).join(' '),rep=S.rep.get(path);if(!S.inRep)return;
+  if(rep){if(rep.has(san))S.repN=S.sans.length;else{S.inRep=false;S.dev={ply:S.sans.length-1,san,exp:[...rep]}}}else{S.inRep=false;S.repEnd=S.sans.length-1}}
+async function simEngine(){const S=T.spar;S.busy=true;S.note='Tu rival piensa…';paint();const fen=T.ch.fen();let pick=null,share=0,tot=0;
+  try{if(XP.tok){const j=await xpLevel(fen),ms=(j.moves||[]).map(m=>({san:m.san,n:m.white+m.draws+m.black})).filter(m=>m.n>0);tot=ms.reduce((a,m)=>a+m.n,0);
+      if(tot>=20){let r=Math.random()*tot;for(const m of ms){if((r-=m.n)<=0){pick=m.san;share=m.n/tot;break}}if(!pick){pick=ms[0].san;share=ms[0].n/tot}}}
+    else{const bn=bookAt(S.sans);if(bn){const ks=Object.entries(bn.ch);tot=ks.reduce((a,[,v])=>a+v.cnt,0);if(ks.length){let r=Math.random()*tot;for(const [x,v] of ks){if((r-=v.cnt)<=0){pick=x;share=v.cnt/tot;break}}}}}}
+  catch(e){}
+  if(!T||T.spar!==S)return;S.busy=false;
+  if(!pick){S.outPly=S.sans.length;return simEnd()}
+  const mv=T.ch.move(pick);if(!mv){return simEnd()}S.sans.push(mv.san);T.last=mv;T.anim=mv;mvSnd(mv);
+  if(T.ch.game_over())return simEnd();
+  S.note=`Tu rival jugó ${mv.san}${share?` (${XP.tok?'lo juega el':'aparece en el'} ${pct(share)} ${XP.tok?'de los jugadores de tu nivel':'de la teoría'})`:''}. ${S.inRep&&S.rep.get(S.sans.join(' '))?'Sigues en tu repertorio: tu turno.':'Tu turno.'}`;paint()}
+async function simEnd(){const S=T.spar;S.over=true;S.note='Terminó la apertura. Analizando…';paint();
+  const errs=[];for(const u of S.user){const r0=await Eng.eval(u.fen,12);if(!r0)continue;const r=u.uci===r0.best?r0:await Eng.eval(u.fen,12,u.uci);const loss=r?r0.cp-r.cp:0;if(loss>=100)errs.push({...u,loss,best:sanOf(u.fen,r0.best)})}
+  if(!T||T.spar!==S)return;let ev='';
+  if(T.ch.in_checkmate())ev=T.ch.turn()===T.it.color?'Te dieron mate.':'¡Diste mate!';else{const f=await Eng.eval(T.ch.fen(),14);if(f){const cp=T.ch.turn()===T.it.color?f.cp:-f.cp;ev=`Posición al salir de la teoría: ${pawns(cp)} para ti.`}}
+  const num=p=>p%2===0?(p/2+1)+'.':Math.floor(p/2)+1+'…',mvN=Math.ceil(S.sans.length/2);
+  const rep=S.dev?`Te saliste de tu repertorio en <b>${num(S.dev.ply)}${esc(S.dev.san)}</b>: tu repertorio juega ${S.dev.exp.map(esc).join(' o ')}.`:S.repN?`Seguiste tu repertorio hasta la jugada ${Math.ceil(S.repN/2)}${S.repEnd!=null?'; desde ahí tu repertorio no cubre la posición':''}.`:'Esta partida no pasó por las líneas de tu repertorio.';
+  S.note=ev;S.html=`<div class="lbl">Resultado de la apertura</div><p>La partida salió de la teoría ${XP.tok?'de tu nivel ':''}en la jugada ${mvN}.</p><p>${rep}</p><p><b>${esc(ev)}</b></p>`+(errs.length?`<p class="mut">Tus jugadas que perdieron un peón o más:</p><ul>${errs.map(e=>`<li>${num(e.ply)}${esc(e.san)}: pierde ${e.loss>=5000?'de forma decisiva':(e.loss/100).toFixed(1)}; mejor era ${esc(e.best)}</li>`).join('')}</ul>`:'<p class="mut">Sin errores graves en la apertura.</p>')
+    +`<div class="row"><button class="btn" data-sim="${T.it.color}">${ic('redo')} Otra partida</button><button class="btn ghost" data-simcont="1">Seguir contra el motor</button></div>`;
+  paint()}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-sim]'),b=e.target.closest('[data-simcont]');
+  if(a){e.stopPropagation();startSim(a.dataset.sim);return}
+  if(b&&T&&T.spar&&T.spar.sim){e.stopPropagation();const S=T.spar;S.sim=false;S.over=false;S.n=0;S.user=[];S.html='';S.note='Sparring (Medio) desde esta posición.';if(T.ch.turn()!==T.it.color)sparEngine();else{S.note+=' Tu turno.';paint()}}},true);
+
+/* ---------- rendimiento real frente al esperado a tu nivel ---------- */
+let EXP=LS.get('ml.exp',{});
+const expKey=(c,f)=>XP.r+'|'+c+'|'+f;
+async function calcExpected(say){if(!XP.tok||!DATA)return false;const m={};for(const g of DATA.games){if(g.f==='Sin nombre')continue;const k=g.c+'|'+g.f;(m[k]=m[k]||{c:g.c,f:g.f,games:[]}).games.push(g)}
+  let changed=false;const gs=Object.values(m).filter(o=>o.games.length>=5).sort((a,b)=>b.games.length-a.games.length).slice(0,24);
+  for(const [i,o] of gs.entries()){const k=expKey(o.c,o.f),p=prefixOf(o.games);if(EXP[k]&&EXP[k].p===p.join(' '))continue;if(!p.length)continue;
+    say&&say(`Comparando tus aperturas con jugadores de tu nivel… ${i+1}/${gs.length}`);
+    try{const j=await xpLevel(pos(p).fen()),n=(j.white||0)+(j.draws||0)+(j.black||0);if(n<50)continue;
+      const win=o.c==='w'?j.white:j.black,loss=o.c==='w'?j.black:j.white;EXP[k]={p:p.join(' '),n,s:(win+j.draws/2)/n,l:loss/n};changed=true}
+    catch(e){if(e.message==='429'||e.message==='token')break}}
+  if(changed)LS.set('ml.exp',EXP);return changed}
+function expRows(){if(!DATA)return[];const m={};for(const g of DATA.games){if(g.f==='Sin nombre')continue;const k=g.c+'|'+g.f;const o=m[k]||(m[k]={c:g.c,f:g.f,n:0,sc:0,l:0});o.n++;o.sc+=g.r;if(g.r===0)o.l++}
+  return Object.values(m).filter(o=>o.n>=5&&EXP[expKey(o.c,o.f)]).map(o=>{const e=EXP[expKey(o.c,o.f)];return{...o,s:o.sc/o.n,es:e.s,d:o.sc/o.n-e.s,p:e.p}}).sort((a,b)=>a.d-b.d)}
+function expSec(){if(!XP.tok)return`<h2>Tu rendimiento frente a jugadores de tu nivel</h2><div class="emptytab">Agrega tu token de Lichess en Importar para comparar tus resultados en cada apertura con el promedio de tu rango de Elo.</div>`;
+  const rows=expRows();if(!rows.length)return`<h2>Tu rendimiento frente a jugadores de tu nivel</h2><p class="sub">Se calcula en segundo plano después de analizar tus partidas.</p>`;
+  return`<h2>Tu rendimiento frente a jugadores de tu nivel</h2><p class="sub">Tus puntos comparados con lo que logran, en la misma posición de entrada, los jugadores de Lichess de ${esc(XP.r.replace(',','–'))}. Rojo: rindes bajo lo esperado; esa apertura te cuesta a ti, no a todos.</p>
+  <div class="scroll"><table><thead><tr><th>Apertura</th><th class="n">Partidas</th><th class="n">Tus puntos</th><th class="n">Esperado</th><th class="n">Diferencia</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="side ${r.c}"></span> ${esc(esName(r.f))}</td><td class="n">${r.n}</td><td class="n">${pct(r.s)}</td><td class="n">${pct(r.es)}</td><td class="n" style="color:${r.d<=-.05?'var(--bad)':r.d>=.05?'var(--ok)':'inherit'};font-weight:600">${r.d>0?'+':''}${Math.round(r.d*100)} pp</td></tr>`).join('')}</tbody></table></div>`}
+
+/* ---------- uso del reloj en la apertura ---------- */
+function clockSec(){if(!DATA)return'';const gs=DATA.games.filter(g=>typeof g.ot==='number');
+  const head=`<h2>Reloj en la apertura</h2><p class="sub">Qué parte de tu tiempo gastas en tus primeras 10 jugadas. Si en una apertura gastas mucho más que en el resto, probablemente no conoces bien sus líneas aunque no pierdas por ella.</p>`;
+  if(gs.length<10)return head+`<div class="emptytab">Necesito los tiempos de tus partidas: se guardan desde esta versión. Vuelve a importar tus partidas en Importar para incluir las anteriores.</div>`;
+  const avg=gs.reduce((a,g)=>a+g.ot,0)/gs.length,m={};for(const g of gs){const k=g.c+'|'+g.f;(m[k]=m[k]||{c:g.c,f:g.f,v:[]}).v.push(g.ot)}
+  const rows=Object.values(m).filter(o=>o.v.length>=3).map(o=>({...o,a:o.v.reduce((x,y)=>x+y,0)/o.v.length})).sort((a,b)=>b.a-a.a).slice(0,14);
+  return head+`<p class="sub">Promedio general: <b>${pct(avg)}</b> del reloj en tus primeras 10 jugadas${gs.length<DATA.games.length*.6?` (${gs.length} de ${DATA.games.length} partidas con tiempos; vuelve a importar para incluir el resto)`:''}.</p>
+  <div class="scroll"><table><thead><tr><th>Apertura</th><th class="n">Partidas</th><th class="n">Reloj usado</th><th></th></tr></thead><tbody>${rows.map(r=>{const hi=r.a>=avg*1.35&&r.a-avg>=.04;return`<tr><td><span class="side ${r.c}"></span> ${esc(esName(r.f))}</td><td class="n">${r.v.length}</td><td class="n" style="${hi?'color:var(--bad);font-weight:600':''}">${pct(r.a)}</td><td>${hi?'Gastas más de lo normal: repasa sus líneas':''}</td></tr>`}).join('')}</tbody></table></div>`}
+function clockFrac(c,clk,tc){if(!clk||!clk.length||!tc||!tc[0])return null;const own=[];for(let i=0;i<clk.length;i++)if((i%2===0)===(c==='w'))own.push(clk[i]);if(own.length<10||own[9]==null)return null;
+  const used=tc[0]+(tc[1]||0)*10-own[9];return Math.max(0,Math.min(1,Math.round(used/tc[0]*100)/100))}
+function pgnClocks(pgn){const out=[];const re=/\[%clk (\d+):(\d+):(\d+(?:\.\d+)?)\]/g;let m;while((m=re.exec(pgn)))out.push(+m[1]*3600+ +m[2]*60+ +m[3]);return out}
+const tcParse=s=>{if(!s||s==='-'||s.includes('/'))return null;const[b,i]=String(s).split('+').map(Number);return b?[b,i||0]:null};
+
+/* ---------- resumen semanal ---------- */
+function weekSec(){if(!DATA)return'';const since=now()-7*DAY,gs=DATA.games.filter(g=>g.d>=since),sc=a=>a.length?pct(a.reduce((x,g)=>x+g.r,0)/a.length):'—';
+  const studied=new Set([...(COURSES||[]).map(c=>c.color+'|'+c.title)]);for(const l of(LESSONS||[]).filter(l=>l.kind==='rep'&&l.items.some(i=>SRS[i.id])))studied.add(l.color+'|'+l.title);
+  const st=gs.filter(g=>studied.has(g.c+'|'+g.f)),ns=gs.filter(g=>!studied.has(g.c+'|'+g.f));
+  let ex=0,days=0;for(let i=0;i<7;i++){const v=ACT[dstr(new Date(now()-i*DAY))]||0;ex+=v;if(v)days++}
+  const dv=deviations(since),dn=dv.reduce((a,d)=>a+d.games.length,0),dueN=allItems().filter(due).length,hard=hardItems().slice(0,3);
+  return`<h2>Tu semana</h2><div class="kpis"><div class="kpi"><b>${gs.length}</b><span>Partidas (${sc(gs)} de puntos)</span></div><div class="kpi"><b>${ex}</b><span>Ejercicios en ${days} ${days===1?'día':'días'}</span></div><div class="kpi"><b>${dn}</b><span>Desviaciones del repertorio</span></div><div class="kpi"><b>${dueN}</b><span>Líneas por repasar</span></div></div>
+  ${gs.length?`<p class="sub">En aperturas que estudias: <b>${sc(st)}</b> de puntos (${st.length} partidas). En el resto: <b>${sc(ns)}</b> (${ns.length} partidas).</p>`:'<p class="sub">No jugaste partidas esta semana (o aún no se sincronizan).</p>'}
+  ${hard.length?`<p class="sub">Para repasar: ${hard.map(i=>`<b>${esc(esName(i.name||i.lesson?.title||''))}</b> (${esc(i.label.split(' ').slice(0,6).join(' '))}…)`).join(' · ')}.</p>`:''}`}
+
+/* ---------- accesos directos desde el ícono ---------- */
+function runShortcut(){const a=new URLSearchParams(location.search).get('a');if(!a||!DATA)return;history.replaceState(null,'',location.pathname);
+  if(a==='train'){setView('home');const r=$('#rev');if(r&&!r.disabled)r.click()}
+  else if(a==='timed'){startSession('Contrarreloj',timedItems(),{mode:'practice',timed:TIMED})}
+  else if(a==='sim'){startSim(LS.get('ml.simc','w'))}
+  else if(a==='tac'){HTAB='ex';LS.set('ml.htab',HTAB);setView('home')}}
+
+/* ---------- editor de repertorio ---------- */
+let OVR=LS.get('ml.ovr',{});
+const ovKey=(c,sans)=>c+':'+sans.join(' ');
+function ovFor(color,sans,ch){const o=OVR[ovKey(color,sans)];if(!o)return null;try{const c2=ch||pos(sans),m=c2.move(o);if(!m)return null;c2.undo();return m.san}catch(e){return null}}
+function decisions(c){const m=new Map();for(const it of c.items){const p=[];it.seq.forEach((s,i)=>{if(s.me&&i>=c.prefix.length){const k=p.join(' ');const o=m.get(k)||{sans:[...p],san:s.san,n:0};o.n++;m.set(k,o)}p.push(s.san)})}
+  return[...m.values()].sort((a,b)=>a.sans.length-b.sans.length||b.n-a.n).slice(0,25)}
+async function rebuildCourse(c,say){const w=weakOpenings().find(x=>'course:'+x.color+':'+x.f===c.id);if(!w){say('Este curso ya no está entre tus aperturas débiles; no puedo reconstruirlo.');return null}
+  const T0=buildTree(w.color);let nc=null;
+  if(XP.tok){say('Reconstruyendo el curso con tu jugada y las estadísticas de tu nivel…');try{nc=await buildCourseXP(w,T0,c.prefix)}catch(e){nc=null}}
+  if(!nc||nc.items.length<2){say('Reconstruyendo el curso con tu jugada…');nc=await buildCourse(w,T0)}
+  if(nc&&nc.items.length){COURSES=COURSES.map(x=>x.id===nc.id?nc:x);LS.set('ml.courses',COURSES);return nc}return null}
+function viewEditor(c){VIEW='editor';EB.stop();const A=$('#app');window.scrollTo(0,0);const ds=decisions(c),col=c.color;
+  A.innerHTML=`<div class="tbar"><button class="ibtn" id="back" aria-label="Volver">${ic('back')}</button><div class="tt"><div class="tts">Editar repertorio · ${esc(esName(c.title))}</div></div></div>
+  <h1>Tus jugadas en este curso</h1><p class="sub">Cada fila es una posición donde te toca jugar. Cambia la jugada que quieras: el curso se reconstruye siguiendo tu elección, con sus respuestas y comentarios.</p><p class="log" id="edlog"></p>
+  <div class="edl">${ds.map((d,i)=>{const o=OVR[ovKey(col,d.sans)];return`<div class="edr"><span class="edp">${d.sans.length?esc(lineLabel(d.sans.slice(-2).map(s=>({san:s})),Math.max(0,d.sans.length-2))):'Inicio'}</span><span class="edm">${esc(lineLabel([{san:d.san}],d.sans.length))}${o?' <span class="tag">tu elección</span>':''}</span><button class="btn ghost sm" data-ed="${i}">Cambiar</button></div>`}).join('')||'<div class="emptytab">Este curso no tiene decisiones propias.</div>'}</div>
+  <div id="edp"></div>`;
+  $('#back').onclick=()=>viewCourse(COURSES.find(x=>x.id===c.id)||c);
+  A.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>edPanel(c,ds[+b.dataset.ed]))}
+async function edPanel(c,d){const box=$('#edp'),col=c.color,ch=pos(d.sans),fen=ch.fen(),flip=col==='b',k=ovKey(col,d.sans);let sel=null;
+  box.innerHTML=`<h2>Después de ${d.sans.length?esc(lineLabel(d.sans.map(s=>({san:s})))):'la posición inicial'}</h2><div class="gview"><div class="tb"><div class="evb" id="evb" role="img" aria-label="Barra de evaluación"><i></i><span></span></div><div class="board" id="eb"></div></div>
+  <div class="gpanel"><p class="mut">Elige una jugada de la lista o hazla en el tablero.</p><div id="edc"><p class="mut">Buscando candidatas…</p></div>${OVR[k]?'<button class="btn ghost sm" id="edreset">Volver a la recomendación de la app</button>':''}</div></div>`;
+  box.scrollIntoView({behavior:'smooth'});
+  const drawB=()=>{let h=boardHTML(ch,flip,null);$('#eb').innerHTML=h;$('#eb').querySelectorAll('.sq').forEach((el,i)=>{const r=Math.floor(i/8),cc=i%8,f=flip?7-cc:cc,rk=flip?r+1:8-r;el.dataset.sq='abcdefgh'[f]+rk;if(el.dataset.sq===sel)el.classList.add('sel')})};
+  drawB();EB.show(fen,flip);
+  const choose=async san=>{OVR[k]=san;LS.set('ml.ovr',OVR);const lg=t=>{const e=$('#edlog');if(e)e.textContent=t};box.innerHTML='';window.scrollTo(0,0);lg('Guardé tu elección. '); 
+    const nc=await rebuildCourse(c,lg);if(VIEW!=='editor')return;toast(nc?'Curso reconstruido con tu jugada.':'Guardé tu elección; el curso se ajustará en el próximo análisis.');viewEditor(nc||c)};
+  $('#eb').onclick=e=>{const el=e.target.closest('.sq');if(!el)return;const sq=el.dataset.sq,p=ch.get(sq);
+    if(sel){const mv=ch.moves({square:sel,verbose:true}).find(m=>m.to===sq);if(mv){choose(mv.san);return}}sel=p&&p.color===ch.turn()?sq:null;drawB()};
+  const rs=$('#edreset');if(rs)rs.onclick=async()=>{delete OVR[k];LS.set('ml.ovr',OVR);box.innerHTML='';const lg=t=>{const e=$('#edlog');if(e)e.textContent=t};const nc=await rebuildCourse(c,lg);if(VIEW==='editor')viewEditor(nc||c)};
+  let cands=[];try{if(XP.tok){const j=await xpLevel(fen),tot=(j.moves||[]).reduce((a,m)=>a+m.white+m.draws+m.black,0);cands=(j.moves||[]).slice(0,6).map(m=>{const n=m.white+m.draws+m.black;return{san:m.san,sh:tot?n/tot:0,sc:((col==='w'?m.white:m.black)+m.draws/2)/Math.max(1,n)}})}}catch(e){}
+  if(!cands.length){const bn=bookAt(d.sans);if(bn)cands=Object.entries(bn.ch).sort((a,b)=>b[1].cnt-a[1].cnt).slice(0,5).map(([s])=>({san:s}))}
+  if(!cands.some(x=>x.san===d.san))cands.unshift({san:d.san});
+  const r0=await Eng.eval(fen,13);for(const x of cands){if(!r0)break;let u;try{u=uciOf(ch,x.san)}catch(e){continue}const r=u===r0.best?r0:await Eng.eval(fen,13,u);x.cp=r?r.cp:null;x.loss=r?r0.cp-r.cp:null}
+  if(r0){const b=sanOf(fen,r0.best);if(!cands.some(x=>x.san===b))cands.push({san:b,cp:r0.cp,loss:0,best:true})}
+  if(!$('#edc'))return;
+  $('#edc').innerHTML=`<div class="edcl">${cands.map(x=>`<button class="mgi" data-c="${esc(x.san)}"><span class="pl"><b>${esc(x.san)}</b>${x.san===d.san?' <span class="tag">actual</span>':''}</span><span class="yr">${x.sh!=null?`${pct(x.sh)} · ${pct(x.sc)} pts`:''}</span><span class="res ${x.loss!=null&&x.loss>=60?'bad':x.loss!=null&&x.loss<=15?'ok':''}">${x.cp!=null?pawns(x.cp):''}</span></button>`).join('')}</div><p class="src">Porcentaje: cuánto se juega a tu nivel y cuántos puntos logra. A la derecha, la evaluación de Stockfish para ti.</p>`;
+  $('#edc').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(b.dataset.c===d.san&&!OVR[k])return;choose(b.dataset.c)})}
+
 /* ---------- arranque ---------- */
 document.querySelector('nav').innerHTML=[['home','home','Lecciones'],['progress','chart','Progreso'],['stats','table','Estadísticas'],['import','dl','Importar']].map(([v,i,t])=>`<button data-v="${v}">${ic(i)}<span>${t}</span></button>`).join('');
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 setView(DATA&&LESSONS?'home':'import');
 Eng.init().then(ok=>{Eng.failed=!ok;$('#engDot').className='dot '+(ok?'ok':'bad');$('#engTxt').textContent=ok?'Motor '+Eng.name+' listo':'Motor no disponible';if(DATA&&LS.get('ml.pend',0))bgAnalysis(null);setTimeout(()=>syncNew(false),1200);if(DATA&&LESSONS&&LS.get('ml.wv',1)<2){LS.set('ml.wv',2);runAnalysis(()=>{})}else LS.set('ml.wv',2)});
+setTimeout(runShortcut,400);
 window.__ml={start:(t,i)=>startSession(t,i),get C(){return COURSES},get T(){return T},get L(){return LESSONS},get D(){return DATA},Eng,X:{buildCourseXP,weakOpenings,buildTree,refineCourses}};
 }
 </script>
