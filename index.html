@@ -3808,7 +3808,7 @@ function parseBookPGN(text){const games=[];const parts=text.replace(/\r/g,'').sp
       while(i<toks.length){const t=toks[i];
         if(t===')'){i++;break}
         if(t==='('){i++;const lastN=nodes[nodes.length-1];const v=line(lastN?lastN.before:fen);if(lastN)lastN.vars.push(v);continue}
-        i++;if(t[0]==='{'||t[0]===';'){const c=t.replace(/^[{;]|}$/g,'').trim();if(c){if(nodes.length)nodes[nodes.length-1].com.push(c);else pre.push(c)}continue}
+        i++;if(t[0]==='{'||t[0]===';'){const c=t.replace(/^[{;]|}$/g,'').replace(/\[%[^\]]*\]/g,'').replace(/\s+/g,' ').trim();if(c){if(nodes.length)nodes[nodes.length-1].com.push(c);else pre.push(c)}continue}
         if(/^\$\d+$|^\d+\.|^(1-0|0-1|1\/2-1\/2|\*)$/.test(t))continue;
         const before=ch.fen(),m=ch.move(t.replace(/[!?]+$/,''),{sloppy:true});if(!m){let dp=0;while(i<toks.length){const t2=toks[i++];if(t2==='(')dp++;else if(t2===')'){if(dp===0)break;dp--}}break}nodes.push({san:m.san,before,com:[],vars:[]})}
       return{fen,nodes,pre}};
