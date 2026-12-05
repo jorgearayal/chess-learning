@@ -85,6 +85,11 @@ a{color:var(--pri2)}
 .doc p{margin:6px 0}.doc ul,.doc ol{padding-left:20px;margin:6px 0}.doc li{margin:3px 0}.doc table{border-collapse:collapse;font-size:13px;margin:8px 0;display:block;overflow-x:auto;max-width:100%}.doc td,.doc th{border:1px solid var(--line);padding:5px 7px;vertical-align:top}.doc th{background:var(--soft)}
 .toc a{display:block;padding:7px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:14px}.toc a.l2{font-weight:650;color:var(--pri2)}.toc a.l4{padding-left:14px;font-size:13px;color:var(--mut)}
 mark{background:#f5d98a;color:#1e1f2b;border-radius:3px}.hit{padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}.hit b{display:block;font-size:12px;color:var(--pri2)}
+.doc blockquote{margin:10px 0;padding:8px 12px;background:var(--soft);border-left:3px solid var(--acc);border-radius:8px;overflow-x:auto}
+.doc blockquote p{margin:4px 0;font-size:14.5px}
+.doc .fx{font-family:"Cambria Math","STIX Two Math","STIX Two Text","Times New Roman",serif;font-size:17px;color:var(--ink);line-height:1.7;padding:2px 0}
+.doc td .fm,.doc li .fm,.doc p .fm{font-family:"Cambria Math","STIX Two Math","STIX Two Text","Times New Roman",serif;font-size:1.05em}
+.doc sup,.doc sub{font-size:.72em;line-height:0}.doc sup{vertical-align:.55em}.doc sub{vertical-align:-.25em}
 .fab{position:fixed;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:20px;box-shadow:0 4px 14px #0003;z-index:4}
 </style>
 </head>
@@ -346,8 +351,30 @@ function vResDoc(){const d=RES.docs[RS.doc.i];
   const toc=[...d.html.matchAll(/<h([234]) id="(s\d+)">(.*?)<\/h\1>/g)].filter(m=>m[1]!=='4'||d.k==='sum');
   let body=d.html;if(RS.doc.hl){const re=new RegExp('('+RS.doc.hl.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(?![^<]*>)','gi');body=body.replace(re,'<mark>$1</mark>')}
   app.innerHTML=`<details class="card"><summary style="font-weight:650">Índice (${toc.length})</summary><div class="toc" style="margin-top:8px">${toc.map(m=>`<a class="l${m[1]}" href="#${m[2]}" onclick="event.preventDefault();document.getElementById('${m[2]}').scrollIntoView({behavior:'smooth'})">${m[3]}</a>`).join('')}</div></details>
-  <div class="card doc"><h2 style="margin-top:0">${esc(d.title)}</h2>${body}</div><button class="fab" onclick="scrollTo({top:0,behavior:'smooth'})">↑</button>`;
+  <div class="card doc"><h2 style="margin-top:0">${esc(d.title)}</h2>${body}</div><button class="fab" onclick="scrollTo({top:0,behavior:'smooth'})">↑</button>`;prettyDoc(app.querySelector('.card.doc'));
   const a=RS.doc.anchor;setTimeout(()=>{if(a&&$(a)){$(a).scrollIntoView();scrollBy(0,-70)}else scrollTo(0,0)},30)}
+// Formato de fórmulas: superíndices ^(…) / ^x, subíndices _x y letra+dígito (S0 → S₀) en contexto de fórmula
+function fmtMath(t,sub){let o='',i=0;const e=c=>esc(c);
+  while(i<t.length){const c=t[i];
+    if(c==='^'||(c==='_'&&sub)){const tag=c==='^'?'sup':'sub';let j=i+1,body='';
+      if(t[j]==='('||t[j]==='{'){const op=t[j],cl=op==='('?')':'}';let d=0,k=j;for(;k<t.length;k++){if(t[k]===op)d++;else if(t[k]===cl){d--;if(!d)break}}
+        if(k<t.length){body=t.slice(j+1,k);i=k+1;const inner=fmtMath(body,sub);o+=`<${tag}>${op==='('&&/[\s+\-−×*/]/.test(body.trim())&&tag==='sup'?inner:inner}</${tag}>`;continue}}
+      const m=t.slice(j).match(/^[−\-]?[A-Za-z0-9α-ωΔ.,]+/);if(m){let b=m[0].replace(/[.,]$/,'');o+=`<${tag}>${e(b)}</${tag}>`;i=j+b.length;continue}}
+    o+=e(c);i++}
+  if(sub)o=o.replace(/(^|[^A-Za-z0-9&;>])([A-Za-zσβρμ])(\d)(?![\w])/g,'$1$2<sub>$3</sub>');
+  if(sub)o=o.replace(/(^|[^A-Za-z0-9&;>])(R)(annual|cc|f|m|mkt|p|L|i)(?![\w])/g,'$1$2<sub>$3</sub>').replace(/(^|[^A-Za-z0-9&;>])(r)(s|f|d|e|B|L)(?![\w])/g,'$1$2<sub>$3</sub>').replace(/(^|[^A-Za-z0-9&;>])(k)(e|d)(?![\w])/g,'$1$2<sub>$3</sub>').replace(/(^|[^A-Za-z0-9&;>])(V)(B|U|L)(?![\w])/g,'$1$2<sub>$3</sub>').replace(/\b(HPR|DF|CF|PMT|FV|PV|CF)(\d+|n|t|N|T)(?![\w])/g,'$1<sub>$2</sub>');
+  return o.replace(/ \* /g,' × ')}
+function prettyDoc(root){
+  const isF=t=>/=|≈|≤|≥/.test(t)&&t.length<220;
+  const prose=t=>(t.match(/\b[a-z]{4,}\b/g)||[]).filter(w=>!/^(days|mean|year|with|where|sqrt|price)$/.test(w)).length;
+  root.querySelectorAll('blockquote p').forEach(p=>{if(!p.querySelector('br'))return;const parts=p.innerHTML.split(/<br\s*\/?>/i);
+    parts.forEach(h=>{if(!h.trim())return;const q=document.createElement('p');q.innerHTML=h;p.before(q)});p.remove()});
+  root.querySelectorAll('blockquote p').forEach(p=>{const t=p.textContent;if(isF(t)&&prose(t)<=3)p.classList.add('fx')});
+  const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
+  nodes.forEach(n=>{const t=n.nodeValue;if(!/[\^_]|\b[A-Za-zσβρ]\d\b/.test(t))return;
+    const blk=n.parentElement.closest('blockquote,td,th,li,p');const ctx=blk&&(blk.closest('blockquote,td,th')||isF(blk.textContent));
+    if(!/\^/.test(t)&&!ctx)return;const sp=document.createElement('span');if(ctx&&blk.tagName!=='P'||blk&&!blk.classList.contains('fx'))sp.className='fm';
+    sp.innerHTML=fmtMath(t,!!ctx);n.replaceWith(sp)})}
 function importRes(f){if(!f)return;f.text().then(async t=>{try{const b=JSON.parse(t);if(b.app!=='cfa-l1-resumenes'||!Array.isArray(b.docs))throw 0;await IDB.set('bundle',b);RES=b;render()}catch(e){alert('Archivo no válido.')}})}
 
 // ───────── PLAN ─────────
