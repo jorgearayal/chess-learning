@@ -200,7 +200,7 @@ function vQBRun(){
   app.innerHTML=`<div class="card"><div class="top"><span class="tag">${esc(TMAP[q.t].es)}</span>${it.prev?`<span class="muted">${it.prev.c}/${it.prev.n} antes</span>`:'<span class="pill">nueva</span>'}</div>
   <div class="q">${esc(q.q)}</div>
   ${it.ord.map((oi,k)=>{let c='';if(answered){if(oi===q.a)c='ok';else if(oi===QB.ans)c='bad'}return `<button class="opt ${c}" ${answered?'disabled':''} onclick="qbAnswer(${oi})"><span class="l">${'ABC'[k]}</span><span>${esc(q.o[oi])}</span></button>`}).join('')}
-  ${answered?`<div class="expl"><b>${QB.ans===q.a?'Correcto.':'Incorrecto.'}</b> ${esc(q.e)}</div><button class="btn" onclick="QB.i++;QB.ans=null;render();scrollTo(0,0)">${QB.i+1<QB.qs.length?'Siguiente':'Ver resultado'}</button>`:''}</div>`;
+  ${answered?`<div class="expl"><b>${QB.ans===q.a?'Correct.':'Incorrect.'}</b> ${esc(q.e)}</div><button class="btn" onclick="QB.i++;QB.ans=null;render();scrollTo(0,0)">${QB.i+1<QB.qs.length?'Siguiente':'Ver resultado'}</button>`:''}</div>`;
 }
 function qbAnswer(oi){const it=QB.qs[QB.i];QB.ans=oi;it.ok=oi===it.q.a;if(it.ok)QB.ok++;record(it.q,it.ok);save();render()}
 
