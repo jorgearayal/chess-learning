@@ -310,6 +310,20 @@ body.endg .seg,body.endg .lprog,body.endg #again{display:none!important}
 .card.endc{flex-direction:row;align-items:center;gap:12px;padding:10px}.card.endc .board.mini{width:96px;flex:none;border-radius:4px;box-shadow:none}.card.endc .board.mini .co{display:none}.card.endc .board.mini .sq{cursor:pointer}
 .card.endc .endi{flex:1;min-width:0}.card.endc h3{font-size:15px;margin:6px 0 0}.tag.ok{color:var(--ok)}.tag.ok .ic{width:12px;height:12px}
 .card.endc .ctop{flex-wrap:wrap;gap:6px}.card.endc .tag{white-space:nowrap}
+.seg.stab{margin:4px 0 14px}
+.card.bookc{flex-direction:row;align-items:flex-start;gap:14px;text-align:left}.card.bookc h3{margin:0 0 4px}.bcov{flex:none;width:54px;height:72px;border-radius:6px;background:linear-gradient(135deg,var(--acc),#0d2b2b);display:grid;place-items:center;color:#fff}.bcov .ic{width:26px;height:26px}
+.card.bookc.mine{padding:0;align-items:center}.card.bookc.mine .bopen{all:unset;cursor:pointer;display:flex;gap:14px;padding:14px;flex:1}.card.bookc.mine .ibtn{margin-right:10px}
+.bch{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:10px 0}.bch summary{cursor:pointer;padding:6px 0;line-height:1.4}
+.bsec{margin:10px 0}.bsect{font-weight:600;font-size:14px;margin-bottom:6px}.bitems{display:flex;flex-wrap:wrap;gap:6px}
+.bit{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:36px}.bit:hover{border-color:var(--acc)}.bit small{color:var(--mut)}.bit .tag{padding:0 4px}
+.rdr{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:20px 32px;align-items:start}
+.rdr .rb{position:sticky;top:92px}.rdr .rb .tb .sq{cursor:default}
+.rt .bp{line-height:1.7;margin:0 0 14px}.rt .bp.trw{opacity:.6}
+.chain{all:unset;cursor:pointer;color:var(--acc);font-weight:600;border-bottom:1px dashed currentColor;font-variant-numeric:tabular-nums}.chain.var{color:var(--hot);filter:brightness(.8)}.chain:focus-visible{outline:2px solid var(--acc)}
+.mchips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 14px}.mchip{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 8px;font:inherit;font-size:14px;color:inherit;cursor:pointer;font-variant-numeric:tabular-nums}.mchip.cur{background:var(--acc);color:#fff;border-color:var(--acc)}
+.rnav{margin:24px 0;justify-content:space-between}
+#rpos{font-size:13px;margin-left:6px}
+@media (max-width:760px){.rdr{grid-template-columns:minmax(0,1fr)}.rdr .rb{top:0;z-index:6;background:var(--bg);padding:6px 0 4px;margin:0 -4px}.rdr .rb .tb{width:min(100%,38vh);margin:0 auto}.rdr .gctl{justify-content:center}.rdr .gctl .ibtn{width:40px;height:40px}}
 
 </style>
 <script>/*
@@ -2414,7 +2428,7 @@ async function buildCourses(trees,prog){const ws=weakOpenings().slice(0,4),out=[
 /* ---------- vistas ---------- */
 let VIEW='home';
 function setView(v){VIEW=v;EB.stop();document.body.classList.remove('training','blind','peek','sim','endg');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  ({home:viewHome,stats:viewStats,import:viewImport,progress:viewProgress,ends:viewEnds})[v]();window.scrollTo(0,0)}
+  ({home:viewHome,stats:viewStats,import:viewImport,progress:viewProgress,ends:viewStudy})[v]();window.scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 
 /* ---------- íconos, sonidos, avisos ---------- */
@@ -3657,10 +3671,10 @@ async function probe(fen){if(TBC.has(fen))return TBC.get(fen);let r=null;
 const inv=c=>c==='win'?'loss':c==='loss'?'win':'draw';
 function viewEnds(){VIEW='ends';const A=$('#app'),done=ENDS.filter(e=>ENDR[e.id]&&ENDR[e.id].done).length;
   const card=e=>{const r=ENDR[e.id]||{},ch=new Chess(e.fen);return`<button class="card endc" data-end="${e.id}"><div class="board mini">${boardHTML(ch,e.side==='b',null)}</div><div class="endi"><div class="ctop"><span class="side ${e.side}"></span><span class="tag">${GOALTXT[e.goal]}</span>${r.perfect?`<span class="tag ok">${ic('check')} Perfecto</span>`:r.done?'<span class="tag">Completado</span>':''}</div><h3>${esc(e.t)}</h3></div></button>`};
-  A.innerHTML=`<h1>Finales</h1><p class="sub">Los finales que todo jugador debe saber, contra la defensa perfecta de las tablas de finales de Lichess (o Stockfish sin conexión). Si una jugada tuya echa a perder el resultado, te lo digo y puedes deshacerla.</p>
+  A.innerHTML=`<h1>Estudio</h1>${studyTabs()}<p class="sub">Los finales que todo jugador debe saber, contra la defensa perfecta de las tablas de finales de Lichess (o Stockfish sin conexión). Si una jugada tuya echa a perder el resultado, te lo digo y puedes deshacerla.</p>
   <div class="kpis"><div class="kpi"><b>${done}/${ENDS.length}</b><span>Finales completados</span></div><div class="kpi"><b>${ENDS.filter(e=>ENDR[e.id]&&ENDR[e.id].perfect).length}</b><span>Sin errores ni pistas</span></div></div>
   ${Object.entries(ENDCAT).map(([k,t])=>`<h2>${t}</h2><div class="cards ends">${ENDS.filter(e=>e.cat===k).map(card).join('')}</div>`).join('')}`;
-  A.querySelectorAll('[data-end]').forEach(b=>b.onclick=()=>startEnd(ENDS.find(e=>e.id===b.dataset.end)))}
+  A.querySelectorAll('[data-end]').forEach(b=>b.onclick=()=>startEnd(ENDS.find(e=>e.id===b.dataset.end)));bindStudyTabs()}
 function startEnd(e){startSession(e.t,[{id:'end:'+e.id,color:e.side,setup:[],seq:[],fen:e.fen,name:e.t,endg:e}],{mode:'practice',endg:true})}
 function endBegin(){const e=T.it.endg,S={endg:true,e,sans:[],user:[],n:0,over:false,busy:false,err:0,hints:0,html:'',note:`${GOALTXT[e.goal]}${e.goal==='draw'?` (aguanta ${e.lim} jugadas)`:''} con ${e.side==='w'?'blancas':'negras'}. ${e.idea}`};
   T.spar=S;T.sel=null;if(T.ch.turn()!==e.side)endEngine(true);else{paint()}}
@@ -3695,8 +3709,116 @@ document.addEventListener('click',e=>{if(!T||!T.spar||!T.spar.endg)return;const 
   if(e.target.closest('#qhint,#hint')){e.stopPropagation();endHint();return}
   if(e.target.closest('#qshow,#show')){e.stopPropagation();S.hints++;endHint();return}},true);
 
+/* ---------- estudio: finales y libros ---------- */
+let STAB=LS.get('ml.stab','ends');
+function viewStudy(){VIEW='ends';if(STAB==='books')return viewLibrary();viewEnds()}
+const studyTabs=()=>`<div class="seg stab" role="tablist"><button data-st="ends" class="${STAB==='ends'?'on':''}">Finales</button><button data-st="books" class="${STAB==='books'?'on':''}">Libros</button></div>`;
+function bindStudyTabs(){document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{STAB=b.dataset.st;LS.set('ml.stab',STAB);viewStudy()})}
+const BOOKS={};let BREAD=LS.get('ml.bread',{}),MYB=LS.get('ml.mybooks',[]);
+async function loadBook(id){if(BOOKS[id])return BOOKS[id];if(id==='cf'){const r=await fetch('capablanca.json');if(!r.ok)throw new Error(r.status);BOOKS.cf=await r.json();return BOOKS.cf}
+  const m=MYB.find(x=>x.id===id);if(m){BOOKS[id]=m;return m}throw new Error('nf')}
+function bookUnits(b){const u=[];(b.chapters||[]).forEach((c,ci)=>c.ls.forEach((l,li)=>u.push({k:`${b.id}:L:${ci}:${li}`,kind:'L',ci,li,l,c})));(b.games||[]).forEach((g,gi)=>u.push({k:`${b.id}:G:${gi}`,kind:'G',gi,g}));return u}
+function unitTitle(u){if(u.kind==='G')return`${u.g.white||'?'} – ${u.g.black||'?'}`;const l=u.l;return l.ex?`Ejemplo ${l.ex}`:l.fig?'Posición':'Texto'}
+function viewLibrary(){VIEW='ends';const A=$('#app');
+  A.innerHTML=`<h1>Estudio</h1>${studyTabs()}<p class="sub">Clásicos de dominio público, traducidos al español, con tablero interactivo en cada ejemplo y partida. También puedes cargar tus propios libros en PGN.</p>
+  <div class="cards"><button class="card bookc" data-book="cf"><div class="bcov">${ic('book')}</div><div><h3>Fundamentos del ajedrez</h3><p class="meta">José Raúl Capablanca · 1921</p><p class="meta">Finales, medio juego y aperturas, más 14 partidas comentadas por Capablanca.</p><p class="meta" id="bp_cf"></p></div></button>
+  ${MYB.map(b=>`<div class="card bookc mine"><button class="bopen" data-book="${esc(b.id)}"><div class="bcov">${ic('book')}</div><div><h3>${esc(b.title)}</h3><p class="meta">Tu libro · ${b.games.length} ${b.games.length===1?'partida':'partidas'}</p></div></button><button class="ibtn sm" data-bdel="${esc(b.id)}" aria-label="Eliminar libro">${ic('x')}</button></div>`).join('')}</div>
+  <h2>Tus libros en PGN</h2><p class="sub">Muchos libros traen sus partidas en PGN (o puedes exportar un estudio de Lichess). La app muestra los comentarios, convierte las variantes en jugadas que puedes tocar y te deja practicar adivinando las jugadas.</p>
+  <div class="row"><label class="btn ghost" for="pgnb">${ic('dl')} Importar PGN</label><input type="file" id="pgnb" accept=".pgn,.txt,application/x-chess-pgn" hidden></div><p class="log" id="pgnlog"></p>
+  <p class="src">Sobre Lasker y «Mi carrera ajedrecística» de Capablanca: no tienen una edición de texto limpia y de dominio público accesible (solo escaneos), así que por ahora no vienen incluidos. Si tienes sus partidas en PGN, cárgalas aquí.</p>`;
+  bindStudyTabs();
+  const done=Object.keys(BREAD).filter(k=>k.startsWith('cf:')).length;$('#bp_cf').textContent=done?`${done} lecciones leídas`:'Sin empezar';
+  A.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>viewBook(b.dataset.book));
+  A.querySelectorAll('[data-bdel]').forEach(b=>b.onclick=()=>{MYB=MYB.filter(x=>x.id!==b.dataset.bdel);LS.set('ml.mybooks',MYB);delete BOOKS[b.dataset.bdel];toast('Libro eliminado.');viewLibrary()});
+  $('#pgnb').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();try{const gs=parseBookPGN(t);if(!gs.length)throw new Error('vacío');
+    const b={id:'my'+now(),title:f.name.replace(/\.(pgn|txt)$/i,''),games:gs};MYB.push(b);LS.set('ml.mybooks',MYB);toast(`Libro importado: ${gs.length} ${gs.length===1?'partida':'partidas'}.`);viewLibrary()}
+    catch(err){$('#pgnlog').textContent='No pude leer ese PGN. Revisa que sea un archivo de partidas válido.'}}}
+async function viewBook(id){VIEW='book';const A=$('#app');window.scrollTo(0,0);A.innerHTML='<p class="mut">Cargando el libro…</p>';let b;
+  try{b=await loadBook(id)}catch(e){A.innerHTML='<p class="mut">No pude cargar el libro. Revisa tu conexión (después de abrirlo una vez queda disponible sin conexión).</p>';return}
+  if(VIEW!=='book')return;const us=bookUnits(b),rd=k=>BREAD[k]?`<span class="tag ok">${ic('check')}</span>`:'';
+  const ch=(b.chapters||[]).map((c,ci)=>{const secs=[];let last={};c.ls.forEach((l,li)=>{if(l.sec!==last){secs.push({t:l.sec,items:[]});last=l.sec}secs[secs.length-1].items.push([l,li])});
+    return`<details class="bch"${ci===0?' open':''}><summary><b>${esc(c.t)}</b> · ${esc(c.sub||'')}</summary>${secs.map(s=>`<div class="bsec"><div class="bsect">${esc(s.t||'')}</div><div class="bitems">${s.items.map(([l,li])=>`<button class="bit" data-u="${b.id}:L:${ci}:${li}">${rd(`${b.id}:L:${ci}:${li}`)}${esc(l.ex?'Ejemplo '+l.ex:l.fig?'Posición':'Lectura')}${l.main&&l.main.length?` <small>${l.main.length} jug.</small>`:''}</button>`).join('')}</div></div>`).join('')}</details>`}).join('');
+  const gm=(b.games||[]).length?`<h2>${b.id==='cf'?'Partidas ilustrativas':'Partidas'}</h2><div class="mgl">${b.games.map((g,gi)=>`<button class="mgi" data-u="${b.id}:G:${gi}">${rd(`${b.id}:G:${gi}`)}<span class="pl"><b>${esc(g.title||'Partida '+(gi+1))}</b><br><small>${esc(g.white||'?')} – ${esc(g.black||'?')}${g.event?' · '+esc(g.event):''}</small></span>${ic('next')}</button>`).join('')}</div>`:'';
+  A.innerHTML=`<div class="tbar"><button class="ibtn" id="back" aria-label="Volver">${ic('back')}</button><div class="tt"><div class="tts">${esc(b.author||'Tu libro')}</div></div></div>
+  <h1>${esc(b.title)}</h1>${b.id==='cf'?`<p class="sub">Capablanca escribió con notación descriptiva («P - R 4»). Las jugadas que la app reconoce aparecen en notación algebraica y puedes tocarlas para verlas en el tablero. Texto traducido automáticamente; siempre puedes ver el original. Fuente: ${esc(b.src)}.</p>`:''}
+  <div class="row"><button class="btn" id="cont">${ic('play')} ${us.some(u=>BREAD[u.k])?'Continuar':'Empezar'}</button></div>${ch}${gm}`;
+  $('#back').onclick=()=>{STAB='books';setView('ends')};
+  $('#cont').onclick=()=>{const u=us.find(u=>!BREAD[u.k])||us[0];viewReader(b,u.k)};
+  A.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>viewReader(b,x.dataset.u))}
+/* lector: tablero + texto con jugadas tocables */
+function numFmt(sans,p,startBlack){return sans.map((s,i)=>{const q=p+i+(startBlack===true?1:typeof startBlack==='number'?startBlack:0);return(q%2===0?(q/2+1)+'.':(i===0?Math.floor(q/2)+1+'…':''))+s}).join(' ')}
+async function viewReader(b,key){VIEW='reader';EB.stop();const us=bookUnits(b),idx=us.findIndex(u=>u.k===key),u=us[idx];if(!u)return viewBook(b.id);BREAD[key]=now();LS.set('ml.bread',BREAD);
+  const isG=u.kind==='G',d=isG?u.g:u.l,OFF=isG?0:(d.off||0),startFen=(isG?d.fen:d.fen)||new Chess().fen(),main=isG?d.sans:(d.main||[]),startBlack=startFen.split(' ')[1]==='b';
+  const base=new Chess(startFen),fens=[base.fen()],lasts=[null];for(const s of main){const m=base.move(s);if(!m)break;fens.push(base.fen());lasts.push(m)}
+  const flip=isG?(/capablanca/i.test(d.black||'')&&!/capablanca/i.test(d.white||'')):startBlack;
+  const A=$('#app');window.scrollTo(0,0);let ply=isG?0:0,vr=null;
+  const title=isG?`${d.white||'?'} – ${d.black||'?'}`:(d.sec||'');
+  const sub=isG?[d.title,d.event].filter(Boolean).join(' · '):[u.c.t,d.ex?'Ejemplo '+d.ex:''].filter(Boolean).join(' · ');
+  // bloques de texto
+  const blocks=[];if(isG){let lp=0;for(const bl of d.blocks){if(bl.t==='mv'){const L=blocks[blocks.length-1];if(bl.ply>lp){if(L&&L.t==='mv')L.e=bl.ply;else blocks.push({t:'mv',a:lp,e:bl.ply})}lp=Math.max(lp,bl.ply)}else if(bl.t==='p')blocks.push({t:'p',x:bl.x,c:bl.c||[],ply:bl.ply});else if(bl.t==='fig')blocks.push({t:'fig',ply:bl.ply})}if(lp<main.length)blocks.push({t:'mv',a:lp,e:main.length})}
+  else{let lp=0;for(const it of d.items){if(it.t==='col'){if(it.to>lp)blocks.push({t:'mv',a:lp,e:it.to});lp=Math.max(lp,it.to)}else blocks.push({t:'p',x:it.x,c:it.c||[]})}}
+  const chains=[];
+  const em=h=>h.replace(/_([^_]{2,}?)_/g,'<em>$1</em>');
+  const renderP=(bl,txt)=>em(renderP0(bl,txt));
+  const renderP0=(bl,txt)=>{let h='',pos=0;const segs=[...(bl.c||[])].sort((a,b)=>a.a-b.a);
+    if(txt){return esc(txt).replace(/\[\s*(\d+)\s*\]/g,(m,n)=>{const c=chains[+n];return c?`<button class="chain ${c.k}" data-ch="${n}">${esc(numFmt(c.s,c.p,c.fen?0:OFF))}</button>`:m})}
+    for(const s of segs){h+=esc(bl.x.slice(pos,s.a));const n=chains.length;chains.push(s);h+=`<button class="chain ${s.k}" data-ch="${n}">${esc(numFmt(s.s,s.p,s.fen?0:OFF))}</button>`;pos=s.e}return h+esc(bl.x.slice(pos))};
+  const mvChips=(a,e)=>{let h='';for(let i=a;i<e&&i<main.length;i++)h+=`<button class="mchip" data-ply="${i+1}">${esc(numFmt([main[i]],i,OFF))}</button>`;return`<div class="mchips">${h}</div>`};
+  const textHTML=blocks.map((bl,bi)=>bl.t==='mv'?mvChips(bl.a,bl.e):bl.t==='fig'?`<button class="btn ghost sm" data-ply="${bl.ply}">${ic('eye')} Diagrama del libro</button>`:`<p class="bp" data-bi="${bi}">${renderP(bl)}</p>`).join('');
+  const next=us[idx+1],prev=us[idx-1];
+  A.innerHTML=`<div class="tbar"><button class="ibtn" id="back" aria-label="Volver">${ic('back')}</button><div class="tt"><div class="tts">${esc(b.title)}</div></div></div>
+  <div class="rdr"><div class="rb"><div class="tb"><div class="evb" id="evb" role="img" aria-label="Barra de evaluación"><i></i><span></span></div><div class="board" id="gb"></div></div>
+    <div class="gctl"><button class="ibtn" data-a="first" aria-label="Inicio">«</button><button class="ibtn" data-a="prev" aria-label="Anterior">‹</button><button class="ibtn" data-a="next" aria-label="Siguiente">›</button><button class="ibtn" data-a="last" aria-label="Final">»</button><span class="mut" id="rpos"></span></div></div>
+  <div class="rt"><h1 class="gh">${esc(title)}</h1><p class="sub">${esc(sub)}</p>
+    <div class="row">${main.length?`<button class="btn sm" id="prac">${ic('target')} Practicar: adivina las jugadas</button>`:''}<button class="btn ghost sm" id="trt">${TRON?'Ver original en inglés':'Traducir al español'}</button></div>
+    <div id="rtx">${textHTML}</div>
+    <div class="row rnav">${prev?`<button class="btn ghost" id="rprev">${ic('back')} Anterior</button>`:''}${next?`<button class="btn" id="rnext">Siguiente: ${esc(unitTitle(next))} ${ic('next')}</button>`:''}</div></div></div>`;
+  const draw=()=>{let ch,last=null,lbl;if(vr){ch=new Chess(vr.fen);for(let i=0;i<vr.i;i++)last=ch.move(vr.s[i]);lbl=`Variante · ${vr.i}/${vr.s.length} <button class="lnk" id="rmain">volver a la línea principal</button>`}
+    else{ch=new Chess(fens[Math.min(ply,fens.length-1)]);last=lasts[Math.min(ply,lasts.length-1)];lbl=main.length?`Jugada ${ply} de ${main.length}`:''}
+    $('#gb').innerHTML=boardHTML(ch,flip,last);EB.show(ch.fen(),flip);$('#rpos').innerHTML=lbl;const rm=$('#rmain');if(rm)rm.onclick=()=>{vr=null;draw()};
+    document.querySelectorAll('#rtx .mchip').forEach(c=>c.classList.toggle('cur',!vr&&+c.dataset.ply===ply))};
+  const go=x=>{if(vr){vr.i=Math.max(0,Math.min(vr.s.length,x));}else ply=Math.max(0,Math.min(main.length,x));draw();snd('move')};
+  const playChain=c=>{const fen=c.fen||fens[Math.min(c.p,fens.length-1)];vr={fen,s:c.s,i:0};draw();let i=0;const step=()=>{if(!vr||vr.s!==c.s||VIEW!=='reader')return;if(i++<c.s.length){vr.i=i;draw();snd('move');setTimeout(step,550)}};setTimeout(step,250);if(window.innerWidth<761)window.scrollTo({top:0,behavior:'smooth'})};
+  A.querySelector('.rdr').onclick=e=>{const c=e.target.closest('[data-ch]');if(c){const ch=chains[+c.dataset.ch];if(ch.k==='main'&&!ch.fen){vr=null;ply=Math.min(main.length,ch.p+ch.s.length);draw();if(window.innerWidth<761)window.scrollTo({top:0,behavior:'smooth'})}else playChain(ch);return}
+    const p=e.target.closest('[data-ply]');if(p){vr=null;ply=+p.dataset.ply;draw();if(window.innerWidth<761)window.scrollTo({top:0,behavior:'smooth'});return}
+    const a=e.target.closest('[data-a]');if(a){const t=a.dataset.a,cur=vr?vr.i:ply,max=vr?vr.s.length:main.length;go(t==='first'?0:t==='prev'?cur-1:t==='next'?cur+1:max)}};
+  const kh=e=>{if(VIEW!=='reader'){document.removeEventListener('keydown',kh);return}if(e.key==='ArrowRight')go((vr?vr.i:ply)+1);if(e.key==='ArrowLeft')go((vr?vr.i:ply)-1)};document.addEventListener('keydown',kh);
+  $('#back').onclick=()=>viewBook(b.id);if(next)$('#rnext').onclick=()=>viewReader(b,next.k);if(prev)$('#rprev').onclick=()=>viewReader(b,prev.k);
+  $('#trt').onclick=()=>{TRON=!TRON;LS.set('ml.tron',TRON);viewReader(b,key)};
+  if($('#prac'))$('#prac').onclick=()=>{const capW=isG?/capablanca/i.test(d.white||''):null,col=isG?(capW?'w':(/capablanca/i.test(d.black||'')?'b':'w')):(startBlack?'b':'w');
+    const seq=main.map((s,i)=>({san:s,me:((i+(startBlack?1:0))%2===0)===(col==='w'),note:''}));
+    startSession(title,[{id:'bk:'+key,color:col,setup:[],fen:startFen,seq,label:numFmt(main.slice(0,4),0,OFF)+'…',name:b.title}],{mode:'practice'})};
+  draw();
+  // traducción de párrafos (las jugadas se protegen como [n])
+  if(TRON)document.querySelectorAll('#rtx .bp').forEach(async el=>{const bl=blocks[+el.dataset.bi];if(!bl||looksEs(bl.x))return;let tpl='',pos=0;const segs=[...(bl.c||[])].sort((a,b)=>a.a-b.a);
+    for(const s of segs){tpl+=bl.x.slice(pos,s.a)+` [${chains.indexOf(s)}] `;pos=s.e}tpl+=bl.x.slice(pos);el.classList.add('trw');
+    const t=await tr(tpl);if(!t||!document.body.contains(el))return;el.classList.remove('trw');el.innerHTML=renderP(bl,t)})}
+/* PGN con comentarios y variantes → libro */
+function parseBookPGN(text){const games=[];const parts=text.replace(/\r/g,'').split(/\n(?=\[Event\s)/);
+  for(const part of parts){const hdr={};part.replace(/^\[(\w+)\s+"([^"]*)"\]/gm,(m,k,v)=>{hdr[k]=v});const mt=part.replace(/^\[.*\]\s*$/gm,'').trim();if(!mt)continue;
+    const toks=mt.match(/\{[^}]*\}|;[^\n]*|\(|\)|\$\d+|\d+\.(?:\.\.)?|1-0|0-1|1\/2-1\/2|\*|[^\s(){};]+/g)||[];let i=0;
+    const startFen=hdr.FEN||new Chess().fen();
+    const line=fen=>{const ch=new Chess(fen),nodes=[];let pre=[];
+      while(i<toks.length){const t=toks[i];
+        if(t===')'){i++;break}
+        if(t==='('){i++;const lastN=nodes[nodes.length-1];const v=line(lastN?lastN.before:fen);if(lastN)lastN.vars.push(v);continue}
+        i++;if(t[0]==='{'||t[0]===';'){const c=t.replace(/^[{;]|}$/g,'').trim();if(c){if(nodes.length)nodes[nodes.length-1].com.push(c);else pre.push(c)}continue}
+        if(/^\$\d+$|^\d+\.|^(1-0|0-1|1\/2-1\/2|\*)$/.test(t))continue;
+        const before=ch.fen(),m=ch.move(t.replace(/[!?]+$/,''),{sloppy:true});if(!m){let dp=0;while(i<toks.length){const t2=toks[i++];if(t2==='(')dp++;else if(t2===')'){if(dp===0)break;dp--}}break}nodes.push({san:m.san,before,com:[],vars:[]})}
+      return{fen,nodes,pre}};
+    const L=line(startFen),sans=L.nodes.map(n=>n.san),blocks=[];
+    if(L.pre.length)blocks.push({t:'p',ply:0,x:L.pre.join(' '),c:[]});
+    const varBlocks=(vl,ply,prefix)=>{const s=vl.nodes.map(n=>n.san);if(!s.length)return;const p0=new Chess(vl.fen).turn()==='b'?1:0;
+      // numerar según la posición real
+      const fenParts=vl.fen.split(' '),mvno=+fenParts[5]||1,pAbs=(mvno-1)*2+p0;const txt=`${prefix}: `;const coms=vl.nodes.flatMap(n=>n.com).join(' ');
+      blocks.push({t:'p',ply,x:txt+'#'+(coms?' '+coms:''),c:[{a:txt.length,e:txt.length+1,p:pAbs,s,k:'var',fen:vl.fen}]});
+      vl.nodes.forEach(n=>n.vars.forEach(v=>varBlocks(v,ply,'Subvariante')))};
+    L.nodes.forEach((n,k)=>{blocks.push({t:'mv',ply:k+1});n.vars.forEach(v=>varBlocks(v,k,'Variante'));if(n.com.length)blocks.push({t:'p',ply:k+1,x:n.com.join(' '),c:[]})});
+    games.push({title:[hdr.Event,hdr.Round&&hdr.Round!=='?'?'ronda '+hdr.Round:''].filter(x=>x&&x!=='?').join(', '),white:hdr.White||'',black:hdr.Black||'',event:[hdr.Site,hdr.Date].filter(x=>x&&!/^\?/.test(x)).join(' · '),fen:startFen,sans,blocks})}
+  return games}
+
 /* ---------- arranque ---------- */
-document.querySelector('nav').innerHTML=[['home','home','Lecciones'],['ends','crown','Finales'],['progress','chart','Progreso'],['stats','table','Estadísticas'],['import','dl','Importar']].map(([v,i,t])=>`<button data-v="${v}">${ic(i)}<span>${t}</span></button>`).join('');
+document.querySelector('nav').innerHTML=[['home','home','Lecciones'],['ends','book','Estudio'],['progress','chart','Progreso'],['stats','table','Estadísticas'],['import','dl','Importar']].map(([v,i,t])=>`<button data-v="${v}">${ic(i)}<span>${t}</span></button>`).join('');
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 setView(DATA&&LESSONS?'home':'import');
 Eng.init().then(ok=>{Eng.failed=!ok;$('#engDot').className='dot '+(ok?'ok':'bad');$('#engTxt').textContent=ok?'Motor '+Eng.name+' listo':'Motor no disponible';if(DATA&&LS.get('ml.pend',0))bgAnalysis(null);setTimeout(()=>syncNew(false),1200);if(DATA&&LESSONS&&LS.get('ml.wv',1)<2){LS.set('ml.wv',2);runAnalysis(()=>{})}else LS.set('ml.wv',2)});
