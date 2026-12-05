@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#23255e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CFA L1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>CFA Level I · Estudio</title>
+<style>
+:root{--bg:#f5f4ef;--card:#fff;--ink:#1e1f2b;--mut:#6b6d7c;--line:#e4e2da;--pri:#23255e;--pri2:#3a3d8f;--acc:#c9962b;--ok:#1f8a5b;--bad:#c4413b;--okbg:#e6f4ec;--badbg:#fbeaea;--soft:#eceaf6}
+@media (prefers-color-scheme:dark){:root{--bg:#111220;--card:#1b1c2e;--ink:#ecebf3;--mut:#9a9bb0;--line:#2c2d45;--pri:#8f93ff;--pri2:#a9acff;--acc:#e0b04a;--ok:#4cc38a;--bad:#ef6b64;--okbg:#16302a;--badbg:#3a1d22;--soft:#24264a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;justify-content:space-between}
+@media (prefers-color-scheme:dark){header{background:#23255e}}
+header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+header .sub{font-size:12px;opacity:.8}
+main{padding:14px 14px calc(84px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:8px 0 9px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;font-weight:650}
+.muted{color:var(--mut);font-size:13px}
+.row{display:flex;gap:10px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--soft);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:24px;font-weight:700;line-height:1.1}
+.stat span{font-size:12px;color:var(--mut)}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:600;background:var(--pri);color:#fff;text-align:center}
+@media (prefers-color-scheme:dark){.btn{background:#3a3d8f}}
+.btn.sec{background:var(--soft);color:var(--ink)}
+.btn.acc{background:var(--acc);color:#1e1f2b}
+.btn:disabled{opacity:.45}
+.btns{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:13px}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+@media (prefers-color-scheme:dark){.chip.on{background:#3a3d8f;border-color:#3a3d8f}}
+.bar{height:7px;background:var(--line);border-radius:9px;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--pri2);border-radius:9px}
+.bar i.lo{background:var(--bad)}.bar i.mid{background:var(--acc)}.bar i.hi{background:var(--ok)}
+.trow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.trow:last-child{border:0}
+.trow .nm{width:118px;flex-shrink:0}
+.trow .v{width:64px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:var(--mut)}
+.q{font-size:16px;font-weight:500;margin:4px 0 14px}
+.opt{display:flex;gap:10px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;font-size:15px}
+.opt .l{font-weight:700;color:var(--mut);width:18px;flex-shrink:0}
+.opt.sel{border-color:var(--pri2);background:var(--soft)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}
+.expl{background:var(--soft);border-radius:12px;padding:12px;font-size:14px;margin:6px 0 12px}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--pri2);background:var(--soft);padding:3px 8px;border-radius:6px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.fc{min-height:230px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:19px;font-weight:600;cursor:pointer}
+.fc .back{font-size:15px;font-weight:400;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);text-align:left;white-space:pre-line}
+.grade{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grade button{border:0;border-radius:10px;padding:10px 0;font-size:13px;font-weight:600;color:#fff}
+.grade small{display:block;font-weight:400;opacity:.85;font-size:11px}
+.g0{background:#c4413b}.g1{background:#c9962b}.g2{background:#1f8a5b}.g3{background:#3a3d8f}
+.timer{font-variant-numeric:tabular-nums;font-weight:700}
+.timer.warn{color:var(--bad)}
+.qgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:10px 0}
+.qgrid button{aspect-ratio:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;font-size:11px;padding:0}
+.qgrid .a{background:var(--soft);border-color:var(--pri2)}
+.qgrid .f{box-shadow:inset 0 -3px 0 var(--acc)}
+.qgrid .cur{outline:2px solid var(--pri2)}
+.qgrid .ok{background:var(--okbg);border-color:var(--ok)}.qgrid .bad{background:var(--badbg);border-color:var(--bad)}
+label.fld{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}
+input,select{width:100%;margin-top:4px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px}
+.big{font-size:40px;font-weight:750;line-height:1;margin:4px 0}
+.center{text-align:center}
+.sep{height:10px}
+a{color:var(--pri2)}
+.log{font-size:13px;display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+.x{background:none;border:0;color:var(--mut);font-size:16px}
+.pill{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div><h1 id="ttl">CFA Level I</h1><div class="sub" id="hsub"></div></div><div class="sub" id="hright"></div></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script src="data.js"></script>
+<script>
+'use strict';
+// ───────── estado ─────────
+const KEY='cfaL1';
+const TMAP=Object.fromEntries(TOPICS.map(t=>[t.id,t]));
+const mid=t=>(t.w[0]+t.w[1])/2;
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
+QUESTIONS.forEach(q=>q.id=hash(q.q));CARDS.forEach(c=>c.id=hash(c.f));
+const def={qs:{},cards:{},log:[],mocks:[],cfg:{exam:'2027-08-15',hours:300,weak:['fsa','alt','eth'],newPerDay:10},timer:null,mock:null,newSeen:{}};
+let S;try{S=Object.assign(structuredClone(def),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(def)}
+S.cfg=Object.assign({},def.cfg,S.cfg);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addDays=(ds,n)=>{const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const daysTo=ds=>Math.ceil((new Date(ds+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pct=(c,n)=>n?Math.round(100*c/n):null;
+const $=id=>document.getElementById(id);
+const app=$('app');
+
+// ───────── métricas ─────────
+function topicAcc(t){let c=0,n=0;QUESTIONS.forEach(q=>{if(q.t!==t)return;const s=S.qs[q.id];if(s){c+=s.c;n+=s.n}});return{c,n,p:pct(c,n)}}
+function seenCount(t){return QUESTIONS.filter(q=>(!t||q.t===t)&&S.qs[q.id]).length}
+function overallAcc(){let c=0,n=0;Object.values(S.qs).forEach(s=>{c+=s.c;n+=s.n});return pct(c,n)}
+function record(q,ok){const s=S.qs[q.id]||(S.qs[q.id]={n:0,c:0});s.n++;if(ok)s.c++;s.last=Date.now();s.w=!ok}
+function barCls(p){return p==null?'':p<60?'lo':p<70?'mid':'hi'}
+function targets(){const tot=TOPICS.reduce((a,t)=>a+mid(t)*(S.cfg.weak.includes(t.id)?1.3:1),0);const r={};TOPICS.forEach(t=>r[t.id]=S.cfg.hours*mid(t)*(S.cfg.weak.includes(t.id)?1.3:1)/tot);return r}
+function logged(t){return S.log.filter(l=>!t||l.t===t).reduce((a,l)=>a+l.m,0)/60}
+function weekHours(){const d=new Date();const wd=(d.getDay()+6)%7;const mon=addDays(today(),-wd);return S.log.filter(l=>l.d>=mon).reduce((a,l)=>a+l.m,0)/60}
+function dueCards(t){const td=today();return CARDS.filter(c=>(!t||c.t===t)&&S.cards[c.id]&&S.cards[c.id].due<=td)}
+function newCards(t){return CARDS.filter(c=>(!t||c.t===t)&&!S.cards[c.id])}
+function newLeftToday(){return Math.max(0,S.cfg.newPerDay-(S.newSeen[today()]||0))}
+const fmtH=h=>h<10?h.toFixed(1):Math.round(h);
+
+// ───────── navegación ─────────
+const ICONS={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',qb:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>',fc:'<rect x="3" y="6" width="14" height="13" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',mk:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',pl:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
+const TABS=[['home','Inicio'],['qb','Preguntas'],['fc','Flashcards'],['mk','Simulacro'],['pl','Plan']];
+let tab='home';
+function go(t){tab=t;renderNav();render();window.scrollTo(0,0)}
+function renderNav(){$('nav').innerHTML=TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${l}</button>`).join('')}
+function header(t,sub,right){$('ttl').textContent=t;$('hsub').textContent=sub||'';$('hright').innerHTML=right||''}
+function render(){clearInterval(window._tick);({home:vHome,qb:vQB,fc:vFC,mk:vMock,pl:vPlan})[tab]()}
+
+// ───────── INICIO ─────────
+function vHome(){
+  const d=daysTo(S.cfg.exam),weeks=Math.max(d/7,1);
+  const remain=Math.max(S.cfg.hours-logged(),0),pace=remain/weeks;
+  header('CFA Level I',`Examen: ${new Date(S.cfg.exam+'T12:00').toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'})}`);
+  const due=dueCards().length,nw=Math.min(newLeftToday(),newCards().length);
+  const acc=overallAcc();
+  const rows=TOPICS.map(t=>({t,...topicAcc(t.id)})).sort((a,b)=>(a.p??-1)-(b.p??-1));
+  const lastMock=S.mocks[S.mocks.length-1];
+  app.innerHTML=`
+  <div class="grid2" style="margin-bottom:12px">
+    <div class="stat"><b>${d>0?d:0}</b><span>días al examen</span></div>
+    <div class="stat"><b>${fmtH(weekHours())}<small style="font-size:14px;font-weight:500"> / ${fmtH(pace)} h</small></b><span>horas esta semana / ritmo necesario</span></div>
+    <div class="stat"><b>${acc==null?'—':acc+'%'}</b><span>acierto en preguntas</span></div>
+    <div class="stat"><b>${due+nw}</b><span>flashcards para hoy</span></div>
+  </div>
+  ${S.timer?`<div class="card row" style="justify-content:space-between"><div><span class="tag">Estudiando</span> ${esc(TMAP[S.timer.t].es)} · <span class="timer" id="tmr"></span></div><button class="chip on" onclick="stopTimer()">Detener</button></div>`:''}
+  <div class="btns" style="margin-bottom:12px">
+    <button class="btn" onclick="startQB('weak')">Practicar temas débiles</button>
+    <button class="btn acc" onclick="go('fc')">Repasar flashcards</button>
+  </div>
+  <div class="card"><h2>Acierto por tema</h2>
+    ${rows.map(r=>`<div class="trow"><div class="nm">${esc(r.t.es)}${S.cfg.weak.includes(r.t.id)?' <span class="pill">débil</span>':''}</div><div class="bar"><i class="${barCls(r.p)}" style="width:${r.p??0}%"></i></div><div class="v">${r.p==null?'sin datos':r.p+'% · '+r.n}</div></div>`).join('')}
+    <p class="muted" style="margin:8px 0 0">Meta referencial: sobre 70% sostenido por tema.</p>
+  </div>
+  ${lastMock?`<div class="card"><h2>Último simulacro</h2><div class="row" style="justify-content:space-between"><div><div class="big">${lastMock.p}%</div><div class="muted">${lastMock.n} preguntas · ${lastMock.d}</div></div><button class="chip" onclick="go('mk')">Ver historial</button></div></div>`:''}
+  <p class="muted center">${QUESTIONS.length} preguntas · ${CARDS.length} flashcards · pesos 2027</p>`;
+  tickTimer();
+}
+
+// ───────── BANCO DE PREGUNTAS ─────────
+let QB=null; let qbFilter='weak';
+function vQB(){
+  if(QB)return vQBRun();
+  header('Banco de preguntas','Sesiones de 10, priorizando lo nuevo y lo fallado');
+  const f=[['weak','Débiles'],['all','Todos'],...TOPICS.map(t=>[t.id,t.es])];
+  const pool=qbPool(qbFilter);
+  const failed=pool.filter(q=>S.qs[q.id]?.w).length;
+  app.innerHTML=`<div class="chips">${f.map(([k,l])=>`<button class="chip ${qbFilter===k?'on':''}" onclick="qbFilter='${k}';render()">${esc(l)}</button>`).join('')}</div>
+  <div class="card"><div class="grid2">
+    <div class="stat"><b>${pool.length}</b><span>preguntas</span></div>
+    <div class="stat"><b>${pool.filter(q=>S.qs[q.id]).length}</b><span>vistas</span></div>
+    <div class="stat"><b>${failed}</b><span>falladas la última vez</span></div>
+    <div class="stat"><b>${(()=>{let c=0,n=0;pool.forEach(q=>{const s=S.qs[q.id];if(s){c+=s.c;n+=s.n}});return n?pct(c,n)+'%':'—'})()}</b><span>acierto</span></div>
+  </div></div>
+  <button class="btn" onclick="startQB(qbFilter)">Empezar sesión</button>
+  <div class="sep"></div>
+  ${failed?`<button class="btn sec" onclick="startQB(qbFilter,true)">Solo falladas (${failed})</button>`:''}`;
+}
+function qbPool(f){return QUESTIONS.filter(q=>f==='all'||(f==='weak'?S.cfg.weak.includes(q.t):q.t===f))}
+function startQB(f,onlyFailed){
+  qbFilter=f;let pool=qbPool(f);if(onlyFailed)pool=pool.filter(q=>S.qs[q.id]?.w);
+  const pri=q=>{const s=S.qs[q.id];if(!s)return 3+Math.random();if(s.w)return 2.5+Math.random();return (1-s.c/s.n)*2+Math.random()+Math.min((Date.now()-s.last)/864e5,30)*.03};
+  const qs=pool.map(q=>[pri(q),q]).sort((a,b)=>b[0]-a[0]).slice(0,10).map(x=>x[1]);
+  if(!qs.length){alert('No hay preguntas para este filtro.');return}
+  QB={qs:qs.map(q=>({q,ord:shuffle([0,1,2]),prev:S.qs[q.id]?{...S.qs[q.id]}:null})),i:0,ans:null,ok:0};tab='qb';renderNav();render();
+}
+function vQBRun(){
+  const it=QB.qs[QB.i];
+  if(!it){header('Sesión terminada','');const p=pct(QB.ok,QB.qs.length);
+    app.innerHTML=`<div class="card center"><div class="muted">Resultado</div><div class="big">${QB.ok}/${QB.qs.length}</div><div class="muted">${p}% de acierto</div></div>
+    ${QB.qs.map(x=>`<div class="log"><span>${x.ok?'✅':'❌'} ${esc(x.q.q.slice(0,70))}…</span></div>`).join('')}
+    <div class="sep"></div><div class="btns"><button class="btn" onclick="startQB(qbFilter)">Otra sesión</button><button class="btn sec" onclick="QB=null;render()">Salir</button></div>`;return}
+  const q=it.q;header('Pregunta '+(QB.i+1)+' de '+QB.qs.length,TMAP[q.t].name,`<button class="chip" style="background:transparent;color:#fff;border-color:#ffffff55" onclick="QB=null;render()">Salir</button>`);
+  const answered=QB.ans!=null;
+  app.innerHTML=`<div class="card"><div class="top"><span class="tag">${esc(TMAP[q.t].es)}</span>${it.prev?`<span class="muted">${it.prev.c}/${it.prev.n} antes</span>`:'<span class="pill">nueva</span>'}</div>
+  <div class="q">${esc(q.q)}</div>
+  ${it.ord.map((oi,k)=>{let c='';if(answered){if(oi===q.a)c='ok';else if(oi===QB.ans)c='bad'}return `<button class="opt ${c}" ${answered?'disabled':''} onclick="qbAnswer(${oi})"><span class="l">${'ABC'[k]}</span><span>${esc(q.o[oi])}</span></button>`}).join('')}
+  ${answered?`<div class="expl"><b>${QB.ans===q.a?'Correcto.':'Incorrecto.'}</b> ${esc(q.e)}</div><button class="btn" onclick="QB.i++;QB.ans=null;render();scrollTo(0,0)">${QB.i+1<QB.qs.length?'Siguiente':'Ver resultado'}</button>`:''}</div>`;
+}
+function qbAnswer(oi){const it=QB.qs[QB.i];QB.ans=oi;it.ok=oi===it.q.a;if(it.ok)QB.ok++;record(it.q,it.ok);save();render()}
+
+// ───────── FLASHCARDS ─────────
+let FC=null,fcFilter='all';
+function vFC(){
+  if(FC)return vFCRun();
+  header('Flashcards','Repetición espaciada');
+  const f=[['all','Todos'],['weak','Débiles'],...TOPICS.map(t=>[t.id,t.es])];
+  const filt=c=>fcFilter==='all'||(fcFilter==='weak'?S.cfg.weak.includes(c.t):c.t===fcFilter);
+  const due=dueCards().filter(filt).length,nw=newCards().filter(filt).length,lt=newLeftToday();
+  const learned=CARDS.filter(c=>filt(c)&&S.cards[c.id]&&S.cards[c.id].iv>=21).length;
+  app.innerHTML=`<div class="chips">${f.map(([k,l])=>`<button class="chip ${fcFilter===k?'on':''}" onclick="fcFilter='${k}';render()">${esc(l)}</button>`).join('')}</div>
+  <div class="card"><div class="grid2">
+    <div class="stat"><b>${due}</b><span>para repasar hoy</span></div>
+    <div class="stat"><b>${Math.min(nw,lt)}</b><span>nuevas hoy (quedan ${nw})</span></div>
+    <div class="stat"><b>${learned}</b><span>dominadas (intervalo ≥ 21 días)</span></div>
+    <div class="stat"><b>${CARDS.filter(filt).length}</b><span>total</span></div>
+  </div></div>
+  <button class="btn" ${due+Math.min(nw,lt)?'':'disabled'} onclick="startFC()">${due+Math.min(nw,lt)?'Empezar repaso':'Nada pendiente hoy 👌'}</button>
+  <div class="sep"></div><button class="btn sec" onclick="startFC(true)">Repaso libre (sin afectar la programación)</button>`;
+  FC=null;
+}
+function startFC(free){
+  const filt=c=>fcFilter==='all'||(fcFilter==='weak'?S.cfg.weak.includes(c.t):c.t===fcFilter);
+  let q;if(free)q=shuffle(CARDS.filter(filt)).slice(0,20);
+  else q=[...shuffle(dueCards().filter(filt)),...shuffle(newCards().filter(filt)).slice(0,newLeftToday())];
+  if(!q.length)return;FC={q,i:0,flip:false,free:!!free,done:0};render();
+}
+function ivPreview(c,g){const s=S.cards[c.id]||{ef:2.5,iv:0,reps:0};return nextSRS(s,g).iv}
+function nextSRS(s,g){s=Object.assign({ef:2.5,iv:0,reps:0},s);
+  if(g===0){s.reps=0;s.iv=0;s.ef=Math.max(1.3,s.ef-.2)}
+  else if(g===1){s.iv=Math.max(1,Math.round(s.iv*1.2));s.ef=Math.max(1.3,s.ef-.15);s.reps++}
+  else{s.iv=s.reps===0?(g===3?3:1):s.reps===1?(g===3?5:3):Math.round(s.iv*s.ef*(g===3?1.3:1));if(g===3)s.ef+=.15;s.reps++}
+  s.due=addDays(today(),s.iv);return s}
+function vFCRun(){
+  const c=FC.q[FC.i];
+  if(!c){header('Repaso terminado','');app.innerHTML=`<div class="card center"><div class="big">✓</div><div>${FC.done} tarjetas repasadas</div></div><button class="btn" onclick="FC=null;render()">Volver</button>`;return}
+  header('Tarjeta '+(FC.i+1)+' de '+FC.q.length,FC.free?'Repaso libre':TMAP[c.t].name,`<button class="chip" style="background:transparent;color:#fff;border-color:#ffffff55" onclick="FC=null;render()">Salir</button>`);
+  const lbl=d=>d===0?'<10 min':d+' d';
+  app.innerHTML=`<div class="card fc" onclick="FC.flip=true;render()"><div><span class="tag">${esc(TMAP[c.t].es)}</span></div><div style="margin-top:12px">${esc(c.f)}</div>
+  ${FC.flip?`<div class="back">${esc(c.b)}</div>`:'<div class="muted" style="margin-top:18px;font-weight:400">Toca para ver la respuesta</div>'}</div>
+  ${FC.flip?(FC.free?`<button class="btn" onclick="fcNext()">Siguiente</button>`:`<div class="grade">${['Otra vez','Difícil','Bien','Fácil'].map((l,g)=>`<button class="g${g}" onclick="fcGrade(${g})">${l}<small>${lbl(ivPreview(c,g))}</small></button>`).join('')}</div>`):''}`;
+}
+function fcNext(){FC.i++;FC.flip=false;FC.done++;render()}
+function fcGrade(g){const c=FC.q[FC.i];const isNew=!S.cards[c.id];S.cards[c.id]=nextSRS(S.cards[c.id],g);
+  if(isNew&&!FC.requeued?.includes(c.id)){S.newSeen[today()]=(S.newSeen[today()]||0)+1}
+  if(g===0){FC.q.push(c);(FC.requeued=FC.requeued||[]).push(c.id)}save();fcNext()}
+
+// ───────── SIMULACRO ─────────
+let mockReview=null;
+function vMock(){
+  if(S.mock)return vMockRun();
+  if(mockReview!=null)return vMockReview();
+  header('Simulacro cronometrado','90 segundos por pregunta, como el examen');
+  app.innerHTML=`<div class="card"><h2>Elige el largo</h2>
+    <div style="display:grid;gap:8px">
+    <button class="btn sec" onclick="startMock(15)">Mini · 15 preguntas · 22,5 min</button>
+    <button class="btn sec" onclick="startMock(30)">Medio · 30 preguntas · 45 min</button>
+    <button class="btn" onclick="startMock(90)">Sesión completa · 90 preguntas · 2 h 15 min</button></div>
+    <p class="muted" style="margin:10px 0 0">Las preguntas se reparten según los pesos 2027 de cada tema. Puedes marcar preguntas y saltar entre ellas; al acabarse el tiempo se entrega solo.</p></div>
+  ${S.mocks.length?`<div class="card"><h2>Historial</h2>${S.mocks.slice().reverse().map((m,i)=>`<div class="log"><span>${m.d} · ${m.n} preg.</span><span><b>${m.p}%</b> <button class="x" onclick="mockReview=${S.mocks.length-1-i};render()">›</button></span></div>`).join('')}</div>`:''}`;
+}
+function startMock(n){
+  const tw=TOPICS.reduce((a,t)=>a+mid(t),0);const byT={};TOPICS.forEach(t=>byT[t.id]=shuffle(QUESTIONS.filter(q=>q.t===t.id)));
+  let alloc=TOPICS.map(t=>({t:t.id,k:Math.floor(n*mid(t)/tw),r:n*mid(t)/tw%1}));
+  let left=n-alloc.reduce((a,x)=>a+x.k,0);alloc.sort((a,b)=>b.r-a.r).forEach(x=>{if(left>0){x.k++;left--}});
+  let qs=[];alloc.forEach(x=>{qs.push(...byT[x.t].splice(0,x.k))});
+  const rest=shuffle(Object.values(byT).flat());while(qs.length<n&&rest.length)qs.push(rest.pop());
+  qs=qs.slice(0,n);qs.sort((a,b)=>TOPICS.findIndex(t=>t.id===a.t)-TOPICS.findIndex(t=>t.id===b.t));
+  S.mock={ids:qs.map(q=>q.id),ord:qs.map(()=>shuffle([0,1,2])),ans:qs.map(()=>null),flag:qs.map(()=>false),i:0,end:Date.now()+n*90000,n};save();render();
+}
+const QBYID=Object.fromEntries(QUESTIONS.map(q=>[q.id,q]));
+function vMockRun(){
+  const M=S.mock,q=QBYID[M.ids[M.i]];
+  header('Simulacro · '+(M.i+1)+'/'+M.n,TMAP[q.t].name,`<span class="timer" id="mt"></span>`);
+  const nA=M.ans.filter(a=>a!=null).length;
+  app.innerHTML=`<div class="card"><div class="top"><span class="tag">${esc(TMAP[q.t].es)}</span><button class="chip ${M.flag[M.i]?'on':''}" onclick="S.mock.flag[S.mock.i]=!S.mock.flag[S.mock.i];save();render()">⚑ Marcar</button></div>
+  <div class="q">${esc(q.q)}</div>
+  ${M.ord[M.i].map((oi,k)=>`<button class="opt ${M.ans[M.i]===oi?'sel':''}" onclick="S.mock.ans[S.mock.i]=${oi};save();render()"><span class="l">${'ABC'[k]}</span><span>${esc(q.o[oi])}</span></button>`).join('')}
+  <div class="btns" style="margin-top:6px"><button class="btn sec" ${M.i?'':'disabled'} onclick="S.mock.i--;save();render()">‹ Anterior</button><button class="btn sec" ${M.i<M.n-1?'':'disabled'} onclick="S.mock.i++;save();render()">Siguiente ›</button></div></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><span class="muted">${nA}/${M.n} respondidas · ${M.flag.filter(Boolean).length} marcadas</span></div>
+  <div class="qgrid">${M.ids.map((_,i)=>`<button class="${M.ans[i]!=null?'a':''} ${M.flag[i]?'f':''} ${i===M.i?'cur':''}" onclick="S.mock.i=${i};save();render()">${i+1}</button>`).join('')}</div>
+  <button class="btn acc" onclick="if(confirm('¿Entregar el simulacro?'))finishMock()">Entregar</button>
+  <div class="sep"></div><button class="btn sec" onclick="if(confirm('¿Abandonar sin guardar?')){S.mock=null;save();render()}">Abandonar</button></div>`;
+  const tick=()=>{const r=Math.max(0,S.mock?S.mock.end-Date.now():0);const el=$('mt');if(el){const h=Math.floor(r/36e5),m=Math.floor(r%36e5/6e4),s=Math.floor(r%6e4/1e3);el.textContent=(h?h+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');el.className='timer'+(r<3e5?' warn':'')}if(r<=0&&S.mock)finishMock()};
+  tick();window._tick=setInterval(tick,1000);
+}
+function finishMock(){
+  clearInterval(window._tick);const M=S.mock;if(!M)return;let ok=0;const bt={};
+  M.ids.forEach((id,i)=>{const q=QBYID[id];const c=M.ans[i]===q.a;if(c)ok++;(bt[q.t]=bt[q.t]||[0,0])[1]++;if(c)bt[q.t][0]++;record(q,c)});
+  const used=Math.round((M.n*90000-(Math.max(0,M.end-Date.now())))/60000);
+  S.mocks.push({d:today(),n:M.n,ok,p:pct(ok,M.n),bt,min:used,ids:M.ids,ord:M.ord,ans:M.ans});
+  if(S.mocks.length>20)S.mocks.shift();S.mock=null;save();mockReview=S.mocks.length-1;render();
+}
+function vMockReview(){
+  const m=S.mocks[mockReview];if(!m){mockReview=null;return render()}
+  header('Resultado del simulacro',m.d+' · '+m.min+' min usados',`<button class="chip" style="background:transparent;color:#fff;border-color:#ffffff55" onclick="mockReview=null;render()">Cerrar</button>`);
+  app.innerHTML=`<div class="card center"><div class="big">${m.p}%</div><div class="muted">${m.ok} de ${m.n} correctas · referencia aprox. de aprobación: sobre 70%</div></div>
+  <div class="card"><h2>Por tema</h2>${TOPICS.filter(t=>m.bt[t.id]).map(t=>{const [c,n]=m.bt[t.id],p=pct(c,n);return `<div class="trow"><div class="nm">${esc(t.es)}</div><div class="bar"><i class="${barCls(p)}" style="width:${p}%"></i></div><div class="v">${c}/${n}</div></div>`}).join('')}</div>
+  ${m.ids?`<div class="card"><h2>Revisión</h2>${m.ids.map((id,i)=>{const q=QBYID[id];if(!q)return'';const ok=m.ans[i]===q.a;return `<details style="border-bottom:1px solid var(--line);padding:8px 0"><summary style="font-size:14px">${ok?'✅':m.ans[i]==null?'⬜':'❌'} ${i+1}. ${esc(q.q.slice(0,80))}…</summary>
+    <div class="q" style="font-size:14px;margin-top:8px">${esc(q.q)}</div>${m.ord[i].map((oi,k)=>`<div class="opt ${oi===q.a?'ok':oi===m.ans[i]?'bad':''}" style="font-size:14px"><span class="l">${'ABC'[k]}</span><span>${esc(q.o[oi])}</span></div>`).join('')}<div class="expl">${esc(q.e)}</div></details>`}).join('')}</div>`:''}`;
+}
+
+// ───────── PLAN ─────────
+function vPlan(){
+  const d=daysTo(S.cfg.exam),weeks=Math.max(d/7,1),tg=targets();
+  header('Plan de estudio',`${fmtH(logged())} de ${S.cfg.hours} h registradas`);
+  app.innerHTML=`
+  <div class="card"><h2>Sesión de estudio</h2>
+   ${S.timer?`<div class="row" style="justify-content:space-between"><div>${esc(TMAP[S.timer.t].es)} · <span class="timer" id="tmr"></span></div><button class="btn acc" style="width:auto;padding:10px 16px" onclick="stopTimer()">Detener y guardar</button></div>`:
+   `<label class="fld">Tema<select id="tt">${TOPICS.map(t=>`<option value="${t.id}">${esc(t.es)}</option>`).join('')}</select></label>
+   <div class="btns"><button class="btn" onclick="startTimer()">▶ Cronómetro</button><button class="btn sec" onclick="manualLog()">+ Registrar minutos</button></div>`}
+  </div>
+  <div class="card"><h2>Horas por tema</h2><p class="muted" style="margin-top:-4px">Meta según pesos 2027, con +30% en temas débiles.</p>
+   ${TOPICS.map(t=>{const l=logged(t.id),g=tg[t.id],p=Math.min(100,Math.round(100*l/g));return `<div class="trow"><div class="nm">${esc(t.es)}</div><div class="bar"><i style="width:${p}%"></i></div><div class="v">${fmtH(l)}/${Math.round(g)} h</div></div>`}).join('')}
+   <p class="muted" style="margin:8px 0 0">Ritmo necesario: <b>${fmtH(Math.max(S.cfg.hours-logged(),0)/weeks)} h/semana</b> durante ${Math.max(Math.round(weeks),0)} semanas.</p>
+  </div>
+  <div class="card"><h2>Ajustes</h2>
+   <label class="fld">Fecha del examen<input type="date" value="${S.cfg.exam}" onchange="S.cfg.exam=this.value;save();render()"></label>
+   <label class="fld">Horas totales de estudio (CFA sugiere ~300)<input type="number" min="50" step="10" value="${S.cfg.hours}" onchange="S.cfg.hours=+this.value||300;save();render()"></label>
+   <label class="fld">Flashcards nuevas por día<input type="number" min="0" max="50" value="${S.cfg.newPerDay}" onchange="S.cfg.newPerDay=+this.value;save()"></label>
+   <div class="muted" style="margin-bottom:6px">Temas débiles (más horas y foco en "Débiles")</div>
+   <div class="chips">${TOPICS.map(t=>`<button class="chip ${S.cfg.weak.includes(t.id)?'on':''}" onclick="toggleWeak('${t.id}')">${esc(t.es)}</button>`).join('')}</div>
+  </div>
+  ${S.log.length?`<div class="card"><h2>Registro reciente</h2>${S.log.slice(-12).reverse().map(l=>`<div class="log"><span>${l.d} · ${esc(TMAP[l.t].es)}</span><span>${l.m} min <button class="x" onclick="delLog(${l.ts})">×</button></span></div>`).join('')}</div>`:''}
+  <div class="card"><h2>Respaldo</h2><p class="muted" style="margin-top:-4px">Tu progreso vive en este dispositivo. Exporta un respaldo de vez en cuando.</p>
+   <div class="btns"><button class="btn sec" onclick="exportData()">Exportar</button><button class="btn sec" onclick="$('imp').click()">Importar</button></div>
+   <input type="file" id="imp" accept="application/json" style="display:none" onchange="importData(this.files[0])">
+   <div class="sep"></div><button class="btn sec" style="color:var(--bad)" onclick="if(confirm('¿Borrar todo el progreso?')){localStorage.removeItem(KEY);location.reload()}">Borrar progreso</button></div>`;
+  tickTimer();
+}
+function toggleWeak(id){const w=S.cfg.weak;S.cfg.weak=w.includes(id)?w.filter(x=>x!==id):[...w,id];save();render()}
+function startTimer(){S.timer={t:$('tt').value,start:Date.now()};save();render()}
+function stopTimer(){const m=Math.round((Date.now()-S.timer.start)/6e4);if(m>=1)S.log.push({d:today(),t:S.timer.t,m,ts:Date.now()});S.timer=null;save();render()}
+function manualLog(){const t=$('tt').value;const m=parseInt(prompt('Minutos estudiados de '+TMAP[t].es+':','60'));if(m>0){S.log.push({d:today(),t,m,ts:Date.now()});save();render()}}
+function delLog(ts){S.log=S.log.filter(l=>l.ts!==ts);save();render()}
+function tickTimer(){if(!S.timer)return;const f=()=>{const el=$('tmr');if(!el)return;const s=Math.floor((Date.now()-S.timer.start)/1e3);el.textContent=Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};f();window._tick=setInterval(f,1000)}
+function exportData(){const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cfa-l1-respaldo-'+today()+'.json';a.click()}
+function importData(f){if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.cfg)throw 0;S=Object.assign(structuredClone(def),d);save();alert('Respaldo importado.');render()}catch(e){alert('Archivo no válido.')}})}
+
+// ───────── inicio ─────────
+const qp=new URLSearchParams(location.search).get('a');
+if(qp==='qb')startQB('weak');else if(qp&&['fc','mk','pl'].includes(qp))tab=qp;
+if(S.mock)tab='mk';
+renderNav();render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
