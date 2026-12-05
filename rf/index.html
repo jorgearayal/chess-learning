@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f3b4c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Renta Fija">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Renta Fija · Calculadora</title>
+<style>
+:root{--bg:#f3f5f6;--card:#fff;--ink:#17222a;--mut:#62717b;--line:#dfe5e8;--pri:#0f3b4c;--acc:#0e8a7e;--soft:#e7f1f0;--bad:#c4413b;--ok:#1f8a5b}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1418;--card:#162127;--ink:#e6eef1;--mut:#93a4ad;--line:#26353d;--pri:#0f3b4c;--acc:#3cc6b5;--soft:#1b2e30;--bad:#ef6b64;--ok:#4cc38a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:baseline;justify-content:space-between}
+header h1{font-size:17px;margin:0;font-weight:650}
+header .sub{font-size:12px;opacity:.8}
+main{padding:14px 14px calc(84px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:8px 0 9px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:14px;margin:0 0 10px;font-weight:650;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f>div{min-width:0}
+.f .full{grid-column:1/-1}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;font:inherit;font-size:16px;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;max-width:100%;-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;min-width:0;border:0;background:none;color:var(--mut);font:inherit;font-size:14px;padding:8px 4px;border-radius:8px;min-height:38px}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:6px 12px;font:inherit;font-size:13px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.big{background:var(--soft);border-radius:12px;padding:12px}
+.big small{display:block;font-size:12px;color:var(--mut)}
+.big b{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kv div{background:var(--card);padding:9px 10px}
+.kv small{display:block;font-size:11px;color:var(--mut)}
+.kv span{font-weight:600;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{font-size:11px;color:var(--mut);font-weight:600;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+tr.base td{font-weight:700;color:var(--acc)}
+.neg{color:var(--bad)}.pos{color:var(--ok)}
+.err{background:#fbeaea;color:#8a1f1a;border-radius:10px;padding:10px;font-size:14px}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+.res{margin-top:12px;background:var(--soft);border-radius:12px;padding:12px}
+.res b{font-size:22px;color:var(--acc);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><h1>Renta Fija</h1><span class="sub" id="hdr">Calculadora</span></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+// ---------- estado ----------
+const KEY='rf-calc-v1';
+const today=()=>new Date().toISOString().slice(0,10);
+const plus=(y)=>{const d=new Date();d.setFullYear(d.getFullYear()+y);return d.toISOString().slice(0,10)};
+const def={tab:'bono',mon:'UF',te:'2,0',freq:2,venc:plus(5),liq:today(),conv:'cl',modo:'tir',tir:'2,5',px:'97',nom:'10000',uf:'',usd:'',
+  tasa:{r:'5,0',from:'c365',to:'l360',d:'90'},be:{n:'5,6',r:'2,4'},fw:{r1:'4,8',t1:'2',r2:'5,4',t2:'10'},cv:{m:'1000',cur:'UF'}};
+let S;try{S=Object.assign(structuredClone(def),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(def)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+// ---------- utilidades ----------
+function num(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;
+  if(s.includes(',')&&s.includes('.'))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(',','.');return Number(s)}
+const fmt=(x,d=2)=>isFinite(x)?x.toLocaleString('es-CL',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const D=s=>{const[a,b,c]=s.split('-').map(Number);return Date.UTC(a,b-1,c)};
+const days=(a,b)=>Math.round((b-a)/864e5);
+function addM(t,m){const d=new Date(t),y=d.getUTCFullYear(),mo=d.getUTCMonth()+m,day=d.getUTCDate();
+  const last=new Date(Date.UTC(y,mo+1,0)).getUTCDate();return Date.UTC(y,mo,Math.min(day,last))}
+const fd=t=>{const d=new Date(t);return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()};
+
+// ---------- motor del bono (bullet) ----------
+// Convención Chile: cupón por período = (1+TE)^(1/f)-1; descuento (1+TIR)^(días/365);
+// valor par = 100·(1+TE)^(días devengados/365); precio = VP / valor par.
+function bono(p){
+  const te=p.te/100,f=p.freq,L=D(p.liq),M=D(p.venc);
+  if(!(M>L))throw'La fecha de vencimiento debe ser posterior a la liquidación.';
+  if(!isFinite(te)||te<0)throw'Tasa cupón inválida.';
+  const step=12/f,fl=[];let k=0,d=M;
+  while(d>L){fl.unshift(d);k++;d=addM(M,-k*step)}
+  const prev=d,next=fl[0],dp=days(prev,next),dd=days(prev,L);
+  const c=p.conv==='cl'?Math.pow(1+te,1/f)-1:te/f;
+  const flows=fl.map((t,i)=>({t,d:days(L,t),cup:100*c,amort:i===fl.length-1?100:0}));
+  flows.forEach(x=>x.F=x.cup+x.amort);
+  const par=p.conv==='cl'?100*Math.pow(1+te,dd/365):100*(1+c*dd/dp);
+  return{flows,par,prev,next,dd,dp,c}
+}
+function vp(b,y){let v=0;for(const x of b.flows)v+=x.F/Math.pow(1+y,x.d/365);return v}
+function solveY(b,target){let y=0.05;
+  for(let i=0;i<60;i++){const f=vp(b,y)-target,h=1e-6,g=(vp(b,y+h)-vp(b,y-h))/(2*h);const n=y-f/g;
+    if(!isFinite(n)||n<=-0.99)break;if(Math.abs(n-y)<1e-12)return n;y=n}
+  let lo=-0.5,hi=2;if((vp(b,lo)-target)*(vp(b,hi)-target)>0)return NaN;
+  for(let i=0;i<200;i++){const m=(lo+hi)/2;(vp(b,m)-target)>0?lo=m:hi=m}return(lo+hi)/2}
+function metrics(b,y){
+  let v=0,sd=0,sc=0;for(const x of b.flows){const t=x.d/365,df=x.F/Math.pow(1+y,t);v+=df;sd+=t*df;sc+=t*(t+1)*df}
+  const mac=sd/v,mod=mac/(1+y),cvx=sc/(v*(1+y)**2),dv01=(vp(b,y-1e-4)-vp(b,y+1e-4))/2;
+  return{v,mac,mod,cvx,dv01}
+}
+const fx=()=>S.mon==='UF'?num(S.uf):S.mon==='USD'?num(S.usd):1;
+
+// ---------- vistas ----------
+const ic={
+ bono:'<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+ flujos:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ tasas:'<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+ uf:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'};
+const tabs=[['bono','Bono'],['flujos','Flujos'],['tasas','Tasas'],['uf','UF / USD']];
+function nav(){document.getElementById('nav').innerHTML=tabs.map(([k,l])=>`<button class="${S.tab===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ic[k]}</svg>${l}</button>`).join('')}
+function go(t){S.tab=t;save();render();window.scrollTo(0,0)}
+const seg=(key,opts,cb='')=>`<div class="seg">${opts.map(([v,l])=>`<button class="${String(S[key])===String(v)?'on':''}" onclick="S.${key}=${typeof v==='number'?v:`'${v}'`};save();${cb||'render()'}">${l}</button>`).join('')}</div>`;
+const inp=(path,lbl,extra='')=>`<div ${extra}><label>${lbl}</label><input inputmode="decimal" value="${get(path)}" oninput="set('${path}',this.value)"></div>`;
+function get(p){return p.split('.').reduce((o,k)=>o[k],S)}
+function set(p,v){const ks=p.split('.');let o=S;ks.slice(0,-1).forEach(k=>o=o[k]);o[ks.at(-1)]=v;save();upd()}
+let upd=()=>{};
+
+function render(){nav();const a=document.getElementById('app');
+  ({bono:vBono,flujos:vFlujos,tasas:vTasas,uf:vUF})[S.tab](a)}
+
+function vBono(a){
+  a.innerHTML=`
+  <div class="card"><h2>Instrumento</h2>
+   <div class="chips" style="margin-bottom:10px">
+    <button class="chip" onclick="preset('UF',2)">BTU / BCU</button>
+    <button class="chip" onclick="preset('CLP',2)">BTP / BCP</button>
+    <button class="chip" onclick="preset('USD',2)">Bono USD</button>
+   </div>
+   <div class="f">
+    <div class="full"><label>Moneda</label>${seg('mon',[['UF','UF'],['CLP','CLP'],['USD','USD']])}</div>
+    ${inp('te','Tasa cupón anual (%)')}
+    <div><label>Frecuencia</label>${seg('freq',[[2,'Semestral'],[1,'Anual']])}</div>
+    <div><label>Vencimiento</label><input type="date" value="${S.venc}" onchange="S.venc=this.value;save();upd()"></div>
+    <div><label>Liquidación</label><input type="date" value="${S.liq}" onchange="S.liq=this.value;save();upd()"></div>
+    <div class="full"><label>Convención</label>${seg('conv',[['cl','Chile (compuesta)'],['li','Lineal (TE/f)']])}</div>
+   </div></div>
+  <div class="card"><h2>Calcular desde</h2>
+   ${seg('modo',[['tir','TIR → Precio'],['px','Precio → TIR']])}
+   <div class="f" style="margin-top:10px">
+    ${S.modo==='tir'?inp('tir','TIR (%)'):inp('px','Precio (% del valor par)')}
+    ${inp('nom','Nominal ('+S.mon+')')}
+    ${S.mon!=='CLP'?inp(S.mon==='UF'?'uf':'usd','Valor '+S.mon+' (CLP)','class="full"'):''}
+   </div></div>
+  <div id="out"></div>`;
+  upd=outBono;outBono();
+}
+function preset(m,f){S.mon=m;S.freq=f;S.conv='cl';save();render()}
+
+function calc(){
+  const b=bono({te:num(S.te),freq:S.freq,venc:S.venc,liq:S.liq,conv:S.conv});
+  let y,px;
+  if(S.modo==='tir'){y=num(S.tir)/100;if(!isFinite(y))throw'Ingresa la TIR.';px=vp(b,y)/b.par*100}
+  else{px=num(S.px);if(!isFinite(px)||px<=0)throw'Ingresa el precio.';y=solveY(b,px/100*b.par);if(!isFinite(y))throw'No se encontró TIR para ese precio.'}
+  return{b,y,px,m:metrics(b,y)}
+}
+function outBono(){const o=document.getElementById('out');if(!o)return;
+  try{const{b,y,px,m}=calc(),nom=num(S.nom),k=isFinite(nom)?nom/100:NaN,F=fx(),mon=S.mon;
+    const monto=m.v*k,clp=monto*F,dv=m.dv01*k;
+    document.getElementById('hdr').textContent=`${fmt(y*100,2)}% · ${fmt(m.mod,2)} dur`;
+    const sens=[-100,-50,-25,-10,0,10,25,50,100].map(bp=>{const yy=y+bp/1e4,v=vp(b,yy),d=(v-m.v)*k;
+      return`<tr class="${bp===0?'base':''}"><td>${bp>0?'+':''}${bp}</td><td>${fmt(yy*100,2)}%</td><td>${fmt(v/b.par*100,4)}</td><td class="${d<0?'neg':d>0?'pos':''}">${fmt(d,mon==='CLP'?0:2)}</td><td>${F>0&&isFinite(F)?fmt(d*F,0):'—'}</td></tr>`}).join('');
+    o.innerHTML=`
+    <div class="card"><h2>Resultado</h2>
+     <div class="hero"><div class="big"><small>Precio (% par)</small><b>${fmt(px,4)}</b></div><div class="big"><small>TIR</small><b>${fmt(y*100,4)}%</b></div></div>
+     <div class="kv">
+      <div><small>Valor par (por 100)</small><span>${fmt(b.par,4)}</span></div>
+      <div><small>Valor presente (por 100)</small><span>${fmt(m.v,4)}</span></div>
+      <div><small>Monto (${mon})</small><span>${fmt(monto,mon==='CLP'?0:4)}</span></div>
+      <div><small>Monto (CLP)</small><span>${mon==='CLP'?fmt(monto,0):isFinite(F)&&F>0?fmt(clp,0):'falta valor '+mon}</span></div>
+      <div><small>Duración Macaulay</small><span>${fmt(m.mac,3)} años</span></div>
+      <div><small>Duración modificada</small><span>${fmt(m.mod,3)}</span></div>
+      <div><small>Convexidad</small><span>${fmt(m.cvx,3)}</span></div>
+      <div><small>DV01 (por 100)</small><span>${fmt(m.dv01,5)}</span></div>
+      <div><small>DV01 posición (${mon})</small><span>${fmt(dv,mon==='CLP'?0:4)}</span></div>
+      <div><small>DV01 posición (CLP)</small><span>${mon==='CLP'?fmt(dv,0):isFinite(F)&&F>0?fmt(dv*F,0):'—'}</span></div>
+      <div><small>Cupón por período</small><span>${fmt(b.c*100,4)}%</span></div>
+      <div><small>Devengo</small><span>${b.dd} / ${b.dp} días</span></div>
+     </div>
+     <p class="note">Próximo cupón ${fd(b.next)} · ${b.flows.length} flujo(s) pendiente(s). Bullet; sin feriados.</p></div>
+    <div class="card"><h2>Sensibilidad</h2><div class="scroll"><table>
+     <tr><th>Δ pb</th><th>TIR</th><th>Precio</th><th>ΔMonto ${mon}</th><th>ΔCLP</th></tr>${sens}</table></div></div>`;
+  }catch(e){o.innerHTML=`<div class="err">${e}</div>`;document.getElementById('hdr').textContent='Calculadora'}
+}
+
+function vFlujos(a){
+  try{const{b,y,m}=calc(),nom=num(S.nom),k=isFinite(nom)?nom/100:1;let tot=0;
+    const rows=b.flows.map(x=>{const v=x.F/Math.pow(1+y,x.d/365);tot+=v;
+      return`<tr><td>${fd(x.t)}</td><td>${x.d}</td><td>${fmt(x.cup,4)}</td><td>${fmt(x.amort,2)}</td><td>${fmt(v,4)}</td><td>${fmt(x.F*k,S.mon==='CLP'?0:2)}</td></tr>`}).join('');
+    a.innerHTML=`<div class="card"><h2>Tabla de desarrollo · por 100</h2>
+     <p class="note" style="margin-top:0">TIR ${fmt(y*100,4)}% · liquidación ${fd(D(S.liq))} · nominal ${fmt(num(S.nom),0)} ${S.mon}</p>
+     <div class="scroll"><table><tr><th>Fecha</th><th>Días</th><th>Cupón</th><th>Amort.</th><th>VP</th><th>Flujo nominal</th></tr>${rows}
+     <tr class="base"><td>Total</td><td></td><td></td><td></td><td>${fmt(tot,4)}</td><td></td></tr></table></div></div>`;
+  }catch(e){a.innerHTML=`<div class="err">${e}</div>`}
+}
+
+// ---------- tasas ----------
+const CV={l360:['Lineal base 360',(r,d)=>1+r*d/360,(G,d)=>(G-1)*360/d],
+  l365:['Lineal base 365',(r,d)=>1+r*d/365,(G,d)=>(G-1)*365/d],
+  m30:['Lineal mensual (base 30)',(r,d)=>1+r*d/30,(G,d)=>(G-1)*30/d],
+  c365:['Compuesta anual 365',(r,d)=>Math.pow(1+r,d/365),(G,d)=>Math.pow(G,365/d)-1],
+  cont:['Continua',(r,d)=>Math.exp(r*d/365),(G,d)=>Math.log(G)*365/d]};
+function vTasas(a){
+  const opt=sel=>Object.entries(CV).map(([k,[l]])=>`<option value="${k}" ${sel===k?'selected':''}>${l}</option>`).join('');
+  a.innerHTML=`
+  <div class="card"><h2>Conversión de tasas</h2><div class="f">
+   ${inp('tasa.r','Tasa (%)')}${inp('tasa.d','Plazo (días)')}
+   <div><label>Desde</label><select onchange="S.tasa.from=this.value;save();upd()">${opt(S.tasa.from)}</select></div>
+   <div><label>Hacia</label><select onchange="S.tasa.to=this.value;save();upd()">${opt(S.tasa.to)}</select></div>
+  </div><div class="res" id="o1"></div></div>
+  <div class="card"><h2>Inflación implícita (breakeven)</h2><div class="f">
+   ${inp('be.n','TIR nominal CLP (%)')}${inp('be.r','TIR real UF (%)')}
+  </div><div class="res" id="o2"></div><p class="note">Mismo plazo (ej. BTP vs BTU 5 años). Fisher: (1+n)/(1+r) − 1.</p></div>
+  <div class="card"><h2>Forward implícito</h2><div class="f">
+   ${inp('fw.r1','Tasa corta (%)')}${inp('fw.t1','Plazo corto (años)')}
+   ${inp('fw.r2','Tasa larga (%)')}${inp('fw.t2','Plazo largo (años)')}
+  </div><div class="res" id="o3"></div><p class="note">Tasas compuestas anuales (cero cupón).</p></div>`;
+  upd=outTasas;outTasas();
+}
+function outTasas(){
+  const t=S.tasa,r=num(t.r)/100,d=num(t.d);
+  const G=CV[t.from][1](r,d),o=CV[t.to][2](G,d);
+  document.getElementById('o1').innerHTML=isFinite(o)&&d>0?`<small class="note" style="margin:0">${CV[t.to][0]}</small><br><b>${fmt(o*100,4)}%</b><div class="note">Factor ${fmt(G,6)} en ${fmt(d,0)} días</div>`:'—';
+  const n=num(S.be.n)/100,rr=num(S.be.r)/100,be=(1+n)/(1+rr)-1;
+  document.getElementById('o2').innerHTML=isFinite(be)?`<b>${fmt(be*100,3)}%</b> <span class="note">· aprox. n − r = ${fmt((n-rr)*1e4,0)} pb</span>`:'—';
+  const r1=num(S.fw.r1)/100,t1=num(S.fw.t1),r2=num(S.fw.r2)/100,t2=num(S.fw.t2);
+  const fw=Math.pow(Math.pow(1+r2,t2)/Math.pow(1+r1,t1),1/(t2-t1))-1;
+  document.getElementById('o3').innerHTML=t2>t1&&isFinite(fw)?`<small class="note" style="margin:0">Forward ${fmt(t1,1)}a → ${fmt(t2,1)}a</small><br><b>${fmt(fw*100,4)}%</b>`:'El plazo largo debe ser mayor al corto.';
+}
+
+// ---------- UF / USD ----------
+function vUF(a){
+  a.innerHTML=`
+  <div class="card"><h2>Valores del día</h2><div class="f">
+   ${inp('uf','UF (CLP)')}${inp('usd','Dólar observado (CLP)')}
+   <div class="full"><button class="chip" onclick="fetchInd(true)">Actualizar desde mindicador.cl</button> <span class="note" id="st"></span></div>
+  </div></div>
+  <div class="card"><h2>Conversor</h2><div class="f">
+   ${inp('cv.m','Monto')}
+   <div><label>Moneda</label><select onchange="S.cv.cur=this.value;save();upd()"><option ${S.cv.cur==='UF'?'selected':''}>UF</option><option ${S.cv.cur==='USD'?'selected':''}>USD</option><option ${S.cv.cur==='CLP'?'selected':''}>CLP</option></select></div>
+  </div><div class="res" id="o4"></div></div>`;
+  upd=outUF;outUF();
+}
+function outUF(){const o=document.getElementById('o4');if(!o)return;
+  const m=num(S.cv.m),uf=num(S.uf),usd=num(S.usd),clp=S.cv.cur==='CLP'?m:S.cv.cur==='UF'?m*uf:m*usd;
+  o.innerHTML=`<div class="kv"><div><small>CLP</small><span>${fmt(clp,0)}</span></div><div><small>UF</small><span>${fmt(clp/uf,4)}</span></div>
+   <div><small>USD</small><span>${fmt(clp/usd,2)}</span></div><div><small>UF en USD</small><span>${fmt(uf/usd,2)}</span></div></div>`}
+async function fetchInd(manual){const st=document.getElementById('st');if(st)st.textContent='Cargando…';
+  try{const r=await fetch('https://mindicador.cl/api');const j=await r.json();
+    const fx=v=>String(v).replace('.',',');S.uf=fx(j.uf.valor);S.usd=fx(j.dolar.valor);S.ufFecha=j.uf.fecha;save();
+    if(S.tab==='uf'||S.tab==='bono')render();
+    const s2=document.getElementById('st');if(s2)s2.textContent='Actualizado '+fd(D(j.uf.fecha.slice(0,10)));
+  }catch(e){if(st)st.textContent=manual?'Sin conexión: ingresa el valor a mano.':''}}
+
+render();
+if(!S.uf||!S.ufFecha||S.ufFecha.slice(0,10)!==today())fetchInd(false);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
