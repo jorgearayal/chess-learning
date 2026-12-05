@@ -324,6 +324,7 @@ body.endg .seg,body.endg .lprog,body.endg #again{display:none!important}
 .rnav{margin:24px 0;justify-content:space-between}
 #rpos{font-size:13px;margin-left:6px}
 @media (max-width:760px){.rdr{grid-template-columns:minmax(0,1fr)}.rdr .rb{top:0;z-index:6;background:var(--bg);padding:6px 0 4px;margin:0 -4px}.rdr .rb .tb{width:min(100%,38vh);margin:0 auto}.rdr .gctl{justify-content:center}.rdr .gctl .ibtn{width:40px;height:40px}}
+.bcov.alt{background:linear-gradient(135deg,#b07a2a,#3b2a10)}
 
 </style>
 <script>/*
@@ -3714,14 +3715,19 @@ let STAB=LS.get('ml.stab','ends');
 function viewStudy(){VIEW='ends';if(STAB==='books')return viewLibrary();viewEnds()}
 const studyTabs=()=>`<div class="seg stab" role="tablist"><button data-st="ends" class="${STAB==='ends'?'on':''}">Finales</button><button data-st="books" class="${STAB==='books'?'on':''}">Libros</button></div>`;
 function bindStudyTabs(){document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{STAB=b.dataset.st;LS.set('ml.stab',STAB);viewStudy()})}
+const COLS=[{id:'lm',file:'libros/lasker-manual.pgn',title:'Manual de ajedrez: sus partidas',author:'Emanuel Lasker',year:'1925',d:'Las 51 partidas del libro, de Philidor a Capablanca.'},{id:'ny',file:'libros/nueva-york-1924.pgn',title:'Torneo de Nueva York 1924',author:'Lasker, Capablanca, Alekhine…',year:'1924',d:'Las 110 partidas de uno de los torneos más famosos de la historia.'},{id:'ms',file:'libros/mi-sistema.pgn',title:'Mi sistema: partidas y posiciones',author:'Aron Nimzowitsch',year:'1925',d:'Las 278 partidas y posiciones del libro, en orden.'}];
 const BOOKS={};let BREAD=LS.get('ml.bread',{}),MYB=LS.get('ml.mybooks',[]);
 async function loadBook(id){if(BOOKS[id])return BOOKS[id];if(id==='cf'){const r=await fetch('capablanca.json');if(!r.ok)throw new Error(r.status);BOOKS.cf=await r.json();return BOOKS.cf}
+  const col=COLS.find(c=>c.id===id);if(col){const r=await fetch(col.file);if(!r.ok)throw new Error(r.status);const games=parseBookPGN(await r.text());
+    for(const g of games){if(!g.black||g.black==='?'){g.title=g.white&&g.white!=='?'?g.white:g.title;g.white='';g.black=''}if(/^\?|My System/i.test(g.title||''))g.title=''}
+    BOOKS[id]={id,title:col.title,author:col.author,col:true,games};return BOOKS[id]}
   const m=MYB.find(x=>x.id===id);if(m){BOOKS[id]=m;return m}throw new Error('nf')}
 function bookUnits(b){const u=[];(b.chapters||[]).forEach((c,ci)=>c.ls.forEach((l,li)=>u.push({k:`${b.id}:L:${ci}:${li}`,kind:'L',ci,li,l,c})));(b.games||[]).forEach((g,gi)=>u.push({k:`${b.id}:G:${gi}`,kind:'G',gi,g}));return u}
-function unitTitle(u){if(u.kind==='G')return`${u.g.white||'?'} – ${u.g.black||'?'}`;const l=u.l;return l.ex?`Ejemplo ${l.ex}`:l.fig?'Posición':'Texto'}
+function unitTitle(u){if(u.kind==='G')return u.g.white||u.g.black?`${u.g.white||'?'} – ${u.g.black||'?'}`:(u.g.title||'Partida '+(u.gi+1));const l=u.l;return l.ex?`Ejemplo ${l.ex}`:l.fig?'Posición':'Texto'}
 function viewLibrary(){VIEW='ends';const A=$('#app');
   A.innerHTML=`<h1>Estudio</h1>${studyTabs()}<p class="sub">Clásicos de dominio público, traducidos al español, con tablero interactivo en cada ejemplo y partida. También puedes cargar tus propios libros en PGN.</p>
   <div class="cards"><button class="card bookc" data-book="cf"><div class="bcov">${ic('book')}</div><div><h3>Fundamentos del ajedrez</h3><p class="meta">José Raúl Capablanca · 1921</p><p class="meta">Finales, medio juego y aperturas, más 14 partidas comentadas por Capablanca.</p><p class="meta" id="bp_cf"></p></div></button>
+  ${COLS.map(c=>`<button class="card bookc" data-book="${c.id}"><div class="bcov alt">${ic('book')}</div><div><h3>${esc(c.title)}</h3><p class="meta">${esc(c.author)} · ${c.year}</p><p class="meta">${esc(c.d)}</p></div></button>`).join('')}
   ${MYB.map(b=>`<div class="card bookc mine"><button class="bopen" data-book="${esc(b.id)}"><div class="bcov">${ic('book')}</div><div><h3>${esc(b.title)}</h3><p class="meta">Tu libro · ${b.games.length} ${b.games.length===1?'partida':'partidas'}</p></div></button><button class="ibtn sm" data-bdel="${esc(b.id)}" aria-label="Eliminar libro">${ic('x')}</button></div>`).join('')}</div>
   <h2>Tus libros en PGN</h2><p class="sub">Muchos libros traen sus partidas en PGN (o puedes exportar un estudio de Lichess). La app muestra los comentarios, convierte las variantes en jugadas que puedes tocar y te deja practicar adivinando las jugadas.</p>
   <div class="row"><label class="btn ghost" for="pgnb">${ic('dl')} Importar PGN</label><input type="file" id="pgnb" accept=".pgn,.txt,application/x-chess-pgn" hidden></div><p class="log" id="pgnlog"></p>
@@ -3738,9 +3744,9 @@ async function viewBook(id){VIEW='book';const A=$('#app');window.scrollTo(0,0);A
   if(VIEW!=='book')return;const us=bookUnits(b),rd=k=>BREAD[k]?`<span class="tag ok">${ic('check')}</span>`:'';
   const ch=(b.chapters||[]).map((c,ci)=>{const secs=[];let last={};c.ls.forEach((l,li)=>{if(l.sec!==last){secs.push({t:l.sec,items:[]});last=l.sec}secs[secs.length-1].items.push([l,li])});
     return`<details class="bch"${ci===0?' open':''}><summary><b>${esc(c.t)}</b> · ${esc(c.sub||'')}</summary>${secs.map(s=>`<div class="bsec"><div class="bsect">${esc(s.t||'')}</div><div class="bitems">${s.items.map(([l,li])=>`<button class="bit" data-u="${b.id}:L:${ci}:${li}">${rd(`${b.id}:L:${ci}:${li}`)}${esc(l.ex?'Ejemplo '+l.ex:l.fig?'Posición':'Lectura')}${l.main&&l.main.length?` <small>${l.main.length} jug.</small>`:''}</button>`).join('')}</div></div>`).join('')}</details>`}).join('');
-  const gm=(b.games||[]).length?`<h2>${b.id==='cf'?'Partidas ilustrativas':'Partidas'}</h2><div class="mgl">${b.games.map((g,gi)=>`<button class="mgi" data-u="${b.id}:G:${gi}">${rd(`${b.id}:G:${gi}`)}<span class="pl"><b>${esc(g.title||'Partida '+(gi+1))}</b><br><small>${esc(g.white||'?')} – ${esc(g.black||'?')}${g.event?' · '+esc(g.event):''}</small></span>${ic('next')}</button>`).join('')}</div>`:'';
+  const gm=(b.games||[]).length?`<h2>${b.id==='cf'?'Partidas ilustrativas':'Partidas'}</h2><div class="mgl">${b.games.map((g,gi)=>`<button class="mgi" data-u="${b.id}:G:${gi}">${rd(`${b.id}:G:${gi}`)}<span class="pl"><b>${esc(g.white||g.black?`${g.white||'?'} – ${g.black||'?'}`:(g.title||'Partida '+(gi+1)))}</b>${g.white||g.black?`<br><small>${esc([g.title,g.event].filter(Boolean).join(' · '))}</small>`:''}</span>${ic('next')}</button>`).join('')}</div>`:'';
   A.innerHTML=`<div class="tbar"><button class="ibtn" id="back" aria-label="Volver">${ic('back')}</button><div class="tt"><div class="tts">${esc(b.author||'Tu libro')}</div></div></div>
-  <h1>${esc(b.title)}</h1>${b.id==='cf'?`<p class="sub">Capablanca escribió con notación descriptiva («P - R 4»). Las jugadas que la app reconoce aparecen en notación algebraica y puedes tocarlas para verlas en el tablero. Texto traducido automáticamente; siempre puedes ver el original. Fuente: ${esc(b.src)}.</p>`:''}
+  <h1>${esc(b.title)}</h1>${b.col?'<p class="sub">Incluye las partidas y posiciones, sin los comentarios del libro. Úsalas con la barra de evaluación y el modo Practicar: adivina cada jugada del maestro.</p>':''}${b.id==='cf'?`<p class="sub">Capablanca escribió con notación descriptiva («P - R 4»). Las jugadas que la app reconoce aparecen en notación algebraica y puedes tocarlas para verlas en el tablero. Texto traducido automáticamente; siempre puedes ver el original. Fuente: ${esc(b.src)}.</p>`:''}
   <div class="row"><button class="btn" id="cont">${ic('play')} ${us.some(u=>BREAD[u.k])?'Continuar':'Empezar'}</button></div>${ch}${gm}`;
   $('#back').onclick=()=>{STAB='books';setView('ends')};
   $('#cont').onclick=()=>{const u=us.find(u=>!BREAD[u.k])||us[0];viewReader(b,u.k)};
@@ -3752,7 +3758,7 @@ async function viewReader(b,key){VIEW='reader';EB.stop();const us=bookUnits(b),i
   const base=new Chess(startFen),fens=[base.fen()],lasts=[null];for(const s of main){const m=base.move(s);if(!m)break;fens.push(base.fen());lasts.push(m)}
   const flip=isG?(/capablanca/i.test(d.black||'')&&!/capablanca/i.test(d.white||'')):startBlack;
   const A=$('#app');window.scrollTo(0,0);let ply=isG?0:0,vr=null;
-  const title=isG?`${d.white||'?'} – ${d.black||'?'}`:(d.sec||'');
+  const title=isG?(d.white||d.black?`${d.white||'?'} – ${d.black||'?'}`:(d.title||'Partida '+(u.gi+1))):(d.sec||'');
   const sub=isG?[d.title,d.event].filter(Boolean).join(' · '):[u.c.t,d.ex?'Ejemplo '+d.ex:''].filter(Boolean).join(' · ');
   // bloques de texto
   const blocks=[];if(isG){let lp=0;for(const bl of d.blocks){if(bl.t==='mv'){const L=blocks[blocks.length-1];if(bl.ply>lp){if(L&&L.t==='mv')L.e=bl.ply;else blocks.push({t:'mv',a:lp,e:bl.ply})}lp=Math.max(lp,bl.ply)}else if(bl.t==='p')blocks.push({t:'p',x:bl.x,c:bl.c||[],ply:bl.ply});else if(bl.t==='fig')blocks.push({t:'fig',ply:bl.ply})}if(lp<main.length)blocks.push({t:'mv',a:lp,e:main.length})}
