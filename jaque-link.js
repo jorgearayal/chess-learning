@@ -3,8 +3,8 @@
    Mismo origen que Jaque: la sesión se comparte sola. */
 const JQ = (() => {
   // Mismos valores que jaque/js/config.js (la "publishable key" es pública por diseño).
-  const SB_URL = '';
-  const SB_KEY = '';
+  const SB_URL = 'https://lxblxsjipcfsuzufhcqd.supabase.co';
+  const SB_KEY = 'sb_publishable__bgOmJudBULNSSMh06Lu0w_KgDxSRGh';
   const JAQUE_URL = '../jaque/';
   const BUCKET = 'chess-learning';
 
