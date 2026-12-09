@@ -2516,6 +2516,7 @@ function viewCourse(c){VIEW='course';EB.stop();document.body.classList.remove('t
   <h1>${esc(esName(c.title))}</h1><p class="sub">Entras por ${esc(lineLabel(c.prefix.map(s=>({san:s}))))||'la primera jugada'}. ${c.items.length} líneas: las principales de la teoría y las que más te juegan tus rivales.</p>
   <div class="kpis"><div class="kpi"><b>${c.games}</b><span>Partidas</span></div><div class="kpi"><b style="color:var(--bad)">${pct(c.losses/c.games)}</b><span>Derrotas (${c.losses})</span></div><div class="kpi"><b>${pct(c.score)}</b><span>Puntos</span></div><div class="kpi"><b>${pct(mastery(c))}</b><span>Dominio del curso</span></div></div>
   <div class="row"><button class="btn big" id="go">${ic('play')} ${c.items.some(due)?'Repasar el curso':'Empezar el curso'}</button><button class="btn big ghost" id="edit">Editar repertorio</button></div>
+  <div class="row"><a class="btn ghost" id="jqplay" href="${esc(JQ.practiceUrl(c.items[0]?(c.items[0].setup||[]).concat(c.items[0].seq.map(s=>s.san)):c.prefix,c.color,esName(c.title)))}">♞ Jugar esta línea contra el bot (Jaque)</a></div>
   ${(()=>{const x=ideaFor([],c.title),I=x.I||GEN,col=c.color==='w'?'blancas':'negras',vs=[...new Set(c.items.map(i=>{let k='';for(const v in VAR)if(i.name.startsWith(v)&&v.length>k.length)k=v;return k}).filter(Boolean))];
     return`<h2>Ideas principales</h2><div class="ideas2"><div><h3>Tu plan con ${col}</h3><p>${esc(c.color==='w'?I.w:I.b)}</p></div><div><h3>Plan del rival</h3><p>${esc(c.color==='w'?I.b:I.w)}</p></div><div><h3>Ojo</h3><p>${esc(I.ojo)}</p></div></div>
     ${vs.length?`<h2>Variantes que vas a estudiar</h2><dl class="vars">${vs.map(v=>`<dt>${esc(esName(v).split(': ').slice(1).join(': ')||esName(v))}</dt><dd>${esc(VAR[v])}</dd>`).join('')}</dl>`:''}`})()}
@@ -2534,7 +2535,7 @@ function viewCourse(c){VIEW='course';EB.stop();document.body.classList.remove('t
   A.querySelectorAll('tr[data-i]').forEach(r=>r.onclick=()=>startSession(c.title,[its[+r.dataset.i]]))}
 function order(its){return[...its.filter(due),...its.filter(i=>!SRS[i.id]),...its.filter(i=>SRS[i.id]&&!due(i))]}
 
-function srcTxt(){const c={};for(const g of DATA.games)c[g.src||'cc']=(c[g.src||'cc']||0)+1;const n={cc:'chess.com',li:'Lichess'};return Object.keys(c).length>1?' ('+Object.entries(c).map(([k,v])=>`${n[k]} ${v}`).join(' · ')+')':''}
+function srcTxt(){const c={};for(const g of DATA.games)c[g.src||'cc']=(c[g.src||'cc']||0)+1;const n={cc:'chess.com',li:'Lichess',jq:'Jaque'};return Object.keys(c).length>1?' ('+Object.entries(c).map(([k,v])=>`${n[k]} ${v}`).join(' · ')+')':''}
 function viewStats(){const A=$('#app');if(!DATA){viewHome();return}
   const tbl=c=>{const m={};for(const g of DATA.games.filter(x=>x.c===c)){const o=m[g.f]||(m[g.f]={n:0,w:0,d:0,l:0,sc:0});o.n++;o.sc+=g.r;g.r===1?o.w++:g.r===.5?o.d++:o.l++}
     const rows=Object.entries(m).sort((a,b)=>b[1].n-a[1].n);
@@ -2544,9 +2545,9 @@ function viewStats(){const A=$('#app');if(!DATA){viewHome();return}
 
 function viewImport(){const A=$('#app');const u=DATA?.users?DATA.users.cc:(DATA?.user||LS.get('ml.user','')),ul=DATA?.users?.li||LS.get('ml.userli','');const cls=DATA?.classes||['blitz','rapid'];
   A.innerHTML=`<h1>Importar partidas</h1><p class="sub">Tus partidas se descargan directo desde las API públicas de chess.com y Lichess a tu navegador. Nada sale de tu computador. Completa una cuenta o ambas: se combinan en un solo repertorio.</p>
-  ${cloudSec()}${syncSec()}
+  ${JQ.section()}${cloudSec()}${syncSec()}
   <form class="form" id="f"><label>Usuario de chess.com<input type="text" id="u" value="${esc(u)}" autocomplete="off" placeholder="opcional"></label>
-  <label>Usuario de Lichess<input type="text" id="ul" value="${esc(ul)}" autocomplete="off" placeholder="opcional"></label>
+  <label>Usuario de Lichess<input type="text" id="ul" value="${esc(ul)}" autocomplete="off" placeholder="opcional"></label>${JQ.enabled()?`<label class="chk1"><input type="checkbox" id="jqsrc" ${DATA?.users?.jq?'checked':''}> Mis partidas de Jaque (online y correspondencia)</label>`:''}
   <label>Período<select id="m">${[[1,'Último mes'],[3,'Últimos 3 meses'],[6,'Últimos 6 meses'],[12,'Último año'],[24,'Últimos 2 años']].map(([v,t])=>`<option value="${v}" ${v===(DATA?.months||6)?'selected':''}>${t}</option>`).join('')}</select></label>
   <div><b style="font-size:14px">Ritmos</b><div class="chk">${[['bullet','Bullet'],['blitz','Blitz'],['rapid','Rápidas'],['daily','Diarias']].map(([v,t])=>`<label><input type="checkbox" value="${v}" ${cls.includes(v)?'checked':''}>${t}</label>`).join('')}</div></div>
   <button class="btn" id="go">Importar y analizar</button><div class="prog"><i id="pb"></i></div><div class="log" id="log"></div></form>
@@ -2558,15 +2559,15 @@ function viewImport(){const A=$('#app');const u=DATA?.users?DATA.users.cc:(DATA?
   <label class="chk1"><input type="checkbox" id="tron" ${TRON?'checked':''}> Traducir al español los comentarios de Wikibooks y de los estudios (traducción automática; siempre puedes ver el original)</label>${studyForm()}
   ${DATA?`<details><summary>Datos guardados</summary><div class="row"><button class="btn ghost" id="re">Volver a analizar</button><button class="btn ghost" id="rs">Reiniciar progreso de repaso</button><button class="btn ghost" id="del">Borrar todo</button></div><p class="log" id="log2"></p></details>`:''}`;
   const log=t=>{$('#log').textContent=t};const prog=(x,t)=>{$('#pb').style.width=Math.round(x*100)+'%';if(t)log(t)};
-  bindStudyForm();bindTools();bindCloud();bindSync();$('#tron').onchange=e=>{TRON=e.target.checked;LS.set('ml.tron',TRON)};
+  bindStudyForm();bindTools();bindCloud();bindSync();JQ.bind(()=>viewImport());$('#tron').onchange=e=>{TRON=e.target.checked;LS.set('ml.tron',TRON)};
   const getCls=()=>[...A.querySelectorAll('.chk input:checked')].map(i=>i.value);
-  const getUsers=()=>({cc:$('#u').value.trim(),li:$('#ul').value.trim()});
+  const getUsers=()=>({cc:$('#u').value.trim(),li:$('#ul').value.trim(),jq:!!($('#jqsrc')&&$('#jqsrc').checked)});
   $('#f').onsubmit=async e=>{e.preventDefault();const us=getUsers(),months=+$('#m').value,classes=getCls();
-    if(!us.cc&&!us.li){log('Escribe tu usuario de chess.com, de Lichess o ambos.');return}
+    if(!us.cc&&!us.li&&!us.jq){log('Escribe tu usuario de chess.com o de Lichess, o marca tus partidas de Jaque.');return}
     if(!classes.length){log('Elige al menos un ritmo.');return}
     $('#go').disabled=true;LS.set('ml.user',us.cc);LS.set('ml.userli',us.li);
     let raw=[];const errs=[];
-    for(const [src,fn,name] of [['cc',fetchChesscom,'chess.com'],['li',fetchLichess,'Lichess']]){if(!us[src])continue;
+    for(const [src,fn,name] of [['cc',fetchChesscom,'chess.com'],['li',fetchLichess,'Lichess'],['jq',(u,m,c,l)=>JQ.fetchGames(m,c,LS.get('ml.jqbot',false),l),'Jaque']]){if(!us[src])continue;
       try{raw=raw.concat(await fn(us[src],months,classes,log))}
       catch(err){errs.push((err.message||'Error')+(err instanceof TypeError?` No pude conectarme a ${name}; prueba con un archivo PGN.`:''))}}
     if(errs.length&&!raw.length){log(errs.join(' '));const g=$('#go');if(g)g.disabled=false;return}
@@ -3355,6 +3356,7 @@ async function syncNew(manual){if(!DATA||SYNCING)return 0;const last=LS.get('ml.
   try{let raw=[];const gap=Math.max(0,now()-maxD);
     if(us.cc)raw=raw.concat(await fetchChesscom(us.cc,Math.max(1,Math.min(3,Math.ceil(gap/(30*DAY))+1)),cls,log));
     if(us.li)raw=raw.concat(await fetchLichess(us.li,Math.min(3,gap/(30.44*DAY)+.05),cls,log));
+    if(us.jq)raw=raw.concat(await JQ.fetchGames(Math.max(.1,Math.min(3,gap/(30.44*DAY)+.05)),cls,LS.get('ml.jqbot',false),log).catch(()=>[]));
     raw=raw.filter(g=>g.d>maxD&&!seen.has(g.u));LS.set('ml.sync',now());
     if(!raw.length){if(manual)toast('Estás al día: no hay partidas nuevas.');return 0}
     const games=await finalize(raw,log);if(!games.length){if(manual)toast('Estás al día: no hay partidas nuevas.');return 0}
@@ -3612,7 +3614,10 @@ function weekSec(){if(!DATA)return'';const since=now()-7*DAY,gs=DATA.games.filte
   ${hard.length?`<p class="sub">Para repasar: ${hard.map(i=>`<b>${esc(esName(i.name||i.lesson?.title||''))}</b> (${esc(i.label.split(' ').slice(0,6).join(' '))}…)`).join(' · ')}.</p>`:''}`}
 
 /* ---------- accesos directos desde el ícono ---------- */
-function runShortcut(){const a=new URLSearchParams(location.search).get('a');if(!a||!DATA)return;history.replaceState(null,'',location.pathname);
+function runShortcut(){const q=new URLSearchParams(location.search),a=q.get('a');if(!a)return;
+  if(a==='jaque'){JQ.init().finally(()=>{history.replaceState(null,'',location.pathname);setView('import')});return}
+  if(a==='entrenar'){history.replaceState(null,'',location.pathname);JQ.train(q.get('o')||'',q.get('c')==='b'?'b':'w');return}
+  if(!DATA)return;history.replaceState(null,'',location.pathname);
   if(a==='train'){setView('home');const r=$('#rev');if(r&&!r.disabled)r.click()}
   else if(a==='timed'){startSession('Contrarreloj',timedItems(),{mode:'practice',timed:TIMED})}
   else if(a==='sim'){startSim(LS.get('ml.simc','w'))}
@@ -3832,6 +3837,8 @@ setTimeout(runShortcut,400);
 window.__ml={start:(t,i)=>startSession(t,i),get C(){return COURSES},get T(){return T},get L(){return LESSONS},get D(){return DATA},Eng,X:{buildCourseXP,weakOpenings,buildTree,refineCourses}};
 }
 </script>
+<script src="supabase.js"></script>
+<script src="jaque-link.js"></script>
 <script>
 /* ---------- almacenamiento: memoria + IndexedDB (sin el límite de ~5 MB de localStorage) ---------- */
 const STORE=(()=>{const MEM=new Map(),pend=new Map();let db=null,timer=null;
