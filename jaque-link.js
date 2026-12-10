@@ -1,11 +1,11 @@
-/* Conexión con AndesChess (jorgearayal.github.io/jaque): misma cuenta de Google (Supabase),
+/* Conexión con AndesChess (andeschess.cl): misma cuenta de Google (Supabase),
    partidas de AndesChess como fuente de cursos y respaldo del progreso en la nube.
-   Mismo origen que AndesChess: la sesión se comparte sola. */
+   Desde la mudanza a andeschess.cl la sesión ya no se comparte: aquí se entra con Google aparte. */
 const JQ = (() => {
   // Mismos valores que jaque/js/config.js (la "publishable key" es pública por diseño).
   const SB_URL = 'https://lxblxsjipcfsuzufhcqd.supabase.co';
   const SB_KEY = 'sb_publishable__bgOmJudBULNSSMh06Lu0w_KgDxSRGh';
-  const JAQUE_URL = '../jaque/';
+  const JAQUE_URL = 'https://andeschess.cl/';
   const BUCKET = 'chess-learning';
 
   const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
