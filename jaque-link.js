@@ -1,6 +1,6 @@
-/* Conexión con Jaque (jorgearayal.github.io/jaque): misma cuenta de Google (Supabase),
-   partidas de Jaque como fuente de cursos y respaldo del progreso en la nube.
-   Mismo origen que Jaque: la sesión se comparte sola. */
+/* Conexión con AndesChess (jorgearayal.github.io/jaque): misma cuenta de Google (Supabase),
+   partidas de AndesChess como fuente de cursos y respaldo del progreso en la nube.
+   Mismo origen que AndesChess: la sesión se comparte sola. */
 const JQ = (() => {
   // Mismos valores que jaque/js/config.js (la "publishable key" es pública por diseño).
   const SB_URL = 'https://lxblxsjipcfsuzufhcqd.supabase.co';
@@ -63,10 +63,10 @@ const JQ = (() => {
     return s.trim();
   }
 
-  // Partidas de Jaque en el formato de importación de Chess Learning.
+  // Partidas de AndesChess en el formato de importación de Chess Learning.
   async function fetchGames(months, classes, includeBot, log) {
-    if (!(await init())) throw new Error('Entra con tu cuenta de Jaque para traer esas partidas.');
-    log && log('Descargando tus partidas de Jaque…');
+    if (!(await init())) throw new Error('Entra con tu cuenta de AndesChess para traer esas partidas.');
+    log && log('Descargando tus partidas de AndesChess…');
     const rows = await rpc('my_games', { p_limit: 500 });
     const since = Date.now() - months * 30.44 * 864e5;
     const ids = [...new Set(rows.flatMap((r) => [r.white, r.black]).filter((x) => x && x !== user.id))];
@@ -87,11 +87,11 @@ const JQ = (() => {
       const opp = r.mode === 'bot' ? 'Bot nivel ' + r.level : (prof[oppId] ? prof[oppId].username : 'Rival');
       raw.push({ c, r: score, pgn: movetext(r.sans), o: r.opening_name || '', t, d, u: 'jaque:' + r.id, opp, src: 'jq', tc: typeof tcParse === 'function' ? tcParse(tc) : null });
     }
-    log && log(`Jaque: ${raw.length} partidas.`);
+    log && log(`AndesChess: ${raw.length} partidas.`);
     return raw;
   }
 
-  // Línea para practicar contra el bot de Jaque
+  // Línea para practicar contra el bot de AndesChess
   function practiceUrl(sans, color, name) {
     const u = new URL(JAQUE_URL, location.href);
     u.searchParams.set('practica', sans.slice(0, 16).join(','));
@@ -100,7 +100,7 @@ const JQ = (() => {
     return u.toString();
   }
 
-  // Abrir el curso de una apertura (enlace desde el análisis de Jaque)
+  // Abrir el curso de una apertura (enlace desde el análisis de AndesChess)
   function train(o, col) {
     const ml = window.__ml || {};
     if (!ml.D) { toast('Primero importa tus partidas: con ellas armo tus cursos.'); setView('import'); return; }
@@ -146,8 +146,8 @@ const JQ = (() => {
 
   function section() {
     if (!enabled()) return '';
-    return `<section class="card cloud"><h2 style="margin-top:0">Tu cuenta de Jaque</h2>
-      <p class="sub">Con la misma cuenta de Google que usas en Jaque: tu progreso se respalda solo en la nube y puedes sumar tus partidas de Jaque a los cursos.</p>
+    return `<section class="card cloud"><h2 style="margin-top:0">Tu cuenta de AndesChess</h2>
+      <p class="sub">Con la misma cuenta de Google que usas en AndesChess: tu progreso se respalda solo en la nube y puedes sumar tus partidas de AndesChess a los cursos.</p>
       <div id="jqbox"><p class="mut">Conectando…</p></div></section>`;
   }
   async function bind(onChange) {
@@ -162,7 +162,7 @@ const JQ = (() => {
     box.innerHTML = `<p class="sub">Conectado como <b>${esc(user.email || 'tu cuenta')}</b>.</p>
       <div class="row"><button class="btn" id="jqon">${on() ? 'Respaldar ahora' : 'Activar respaldo automático'}</button><button class="btn ghost" id="jqpull">Restaurar desde la nube</button><button class="btn ghost" id="jqout">Salir</button></div>
       <p class="log" id="jqst"></p>
-      <label class="chk1"><input type="checkbox" id="jqbot" ${inc ? 'checked' : ''}> Al importar partidas de Jaque, incluir las jugadas contra el computador</label>`;
+      <label class="chk1"><input type="checkbox" id="jqbot" ${inc ? 'checked' : ''}> Al importar partidas de AndesChess, incluir las jugadas contra el computador</label>`;
     stat();
     const st = (x) => stat(x);
     document.getElementById('jqbot').onchange = (e) => STORE.setItem('ml.jqbot', JSON.stringify(e.target.checked));
